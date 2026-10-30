@@ -1,1 +1,50 @@
-Here are all the generated files.
+# iconiq — Creative Studio (v6.4)
+
+Mobile-style web app: single-file client + zero-dependency Node backend.
+Paid courses are gated by **accounts + server-held content**: lesson materials
+are never shipped in the client bundle — the server decrypts them per-request,
+only for accounts holding a verified entitlement.
+
+## Run
+
+    cd server
+    node server.js            # http://localhost:8787  (PORT env to change)
+
+Open http://localhost:8787 — the client is served by the same origin
+(no CORS, cookies stay HttpOnly).
+
+## Payment gateway
+
+| Mode | When | Behaviour |
+|---|---|---|
+| Demo (default) | no env vars | Built-in gateway: Luhn/expiry/CVC validated **server-side**, demo cards `••42` succeeds, `••0002` declined, `••9995` insufficient funds. Card details are validated then discarded — only brand + last4 remain on the session row. |
+| Stripe | `IQ_STRIPE_SECRET=sk_test_...` | `POST /api/checkout` returns a hosted Stripe Checkout URL; entitlements are granted by the webhook. Card data never touches this server (PCI-safer). |
+| Stripe webhook | `IQ_STRIPE_WEBHOOK_SECRET=whsec_...` | `POST /api/webhook/stripe` verifies the `Stripe-Signature` HMAC, rejects replays (`webhook_events` table), grants entitlements idempotently. |
+
+## Architecture
+
+- `index.html` — the whole client (storefront, checkout UI, auth sheet, lesson viewer).
+  Contains **zero paid content**; decrypted lessons live in RAM for the session only.
+- `server/server.js` — Node ≥ 22.5, no npm dependencies (`node:sqlite`, `node:crypto`).
+- `server/data/materials.enc.json` — all lesson materials, AES-256-GCM encrypted at rest.
+- `server/data/secret.key` — 32-byte server key (0600). Regenerate + re-run the build
+  script for production (`scripts/make_server_vault.mjs` in the workspace).
+
+## Security model
+
+- Accounts: scrypt (N=16384) password hashing, generic login errors, HttpOnly
+  SameSite=Lax session cookies (token hashed at rest), per-IP rate limits on
+  auth/checkout. Use `X-Forwarded-Proto: https` (or a real proxy) to add the
+  `Secure` cookie flag.
+- Entitlements: per-account rows in SQLite; `/api/materials/:courseId` returns
+  401 (no session) / 403 (not purchased) and decrypts only on a hit.
+- Client ledger: offline receipts are FNV-signed; on sign-in they are verified
+  server-side and merged into the account — forged receipts are rejected.
+- Body limits, `no-store` on API responses, parameterized SQL throughout.
+
+## What to verify
+
+1. Register → earlier device-local purchases sync automatically.
+2. Buy a course (demo gateway) → lessons stream from the server.
+3. Sign out → content re-locks. Wipe storage, sign in on a "new" browser →
+   purchases and materials are still there (they belong to the account).
