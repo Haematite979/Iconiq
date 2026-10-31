@@ -1,0 +1,6 @@
+# Caddy reverse proxy — automatic HTTPS via Let's Encrypt.
+# The domain comes from the IQ_DOMAIN env var set in compose.
+{$IQ_DOMAIN} {
+	encode gzip
+	reverse_proxy app:8787
+}

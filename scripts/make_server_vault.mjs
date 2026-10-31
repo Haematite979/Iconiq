@@ -7,7 +7,7 @@ import { webcrypto as crypto } from 'node:crypto';
 import { writeFileSync, mkdirSync, existsSync, readFileSync, chmodSync } from 'node:fs';
 import { MATERIALS } from './materials_data.mjs';
 
-const DIR = '/home/z/my-project/download/server/data';
+const DIR = process.env.IQ_VAULT_DIR || '/home/z/my-project/download/server/data';
 const enc = new TextEncoder();
 function b64(buf){ return Buffer.from(buf).toString('base64'); }
 
