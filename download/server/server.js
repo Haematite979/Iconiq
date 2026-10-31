@@ -77,6 +77,23 @@ CREATE TABLE IF NOT EXISTS webhook_events(
   event_id TEXT PRIMARY KEY,
   received_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS lesson_progress(
+  user_id INTEGER NOT NULL,
+  course_id TEXT NOT NULL,
+  lesson_id INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, course_id, lesson_id)
+);
+CREATE TABLE IF NOT EXISTS certificates(
+  cert_id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  course_id TEXT NOT NULL,
+  name TEXT NOT NULL,                -- recipient name, frozen at issue time
+  total_lessons INTEGER NOT NULL,
+  issued_at INTEGER NOT NULL,
+  sig TEXT NOT NULL,                 -- HMAC-SHA256 over the payload
+  UNIQUE (user_id, course_id)
+);
 `);
 
 /* ============================ HELPERS ============================ */
@@ -199,6 +216,56 @@ async function decryptMaterials(courseId) {
   return JSON.parse(new TextDecoder().decode(pt));
 }
 
+/* ---------- course completion certificates ----------
+   Progress is recorded per-ACCOUNT as lessons are opened; a certificate is
+   issued by this server ONLY when the recorded progress covers every lesson
+   of the course. Each certificate carries an HMAC-SHA256 signature that
+   anyone can check via the public /api/certificates/verify/:id endpoint —
+   a client can never mint one. */
+const CURR_LEN = {};   // courseId -> lesson count, filled lazily from the vault
+async function courseTotal(courseId) {
+  if (CURR_LEN[courseId]) return CURR_LEN[courseId];
+  try {
+    const m = await decryptMaterials(courseId);
+    if (m && Array.isArray(m.lessons) && m.lessons.length) { CURR_LEN[courseId] = m.lessons.length; return m.lessons.length; }
+  } catch {}
+  return null;
+}
+let CERT_KEY = null;
+function certKey() {
+  if (!CERT_KEY) {
+    CERT_KEY = crypto.createHash('sha256')
+      .update(Buffer.concat([Buffer.from('iconiq.cert.v1'), VAULT_KEY ? Buffer.from(VAULT_KEY) : Buffer.from('no-vault')]))
+      .digest();
+  }
+  return CERT_KEY;
+}
+function certSig(certId, userId, courseId, name, issuedAt) {
+  return crypto.createHmac('sha256', certKey())
+    .update([certId, userId, courseId, name, issuedAt].join('|')).digest('base64url');
+}
+const CERT_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function newCertId() {
+  const raw = crypto.randomBytes(8);
+  let s = ''; for (let i = 0; i < 8; i++) s += CERT_ABC[raw[i] % CERT_ABC.length];
+  return `ICQ-CERT-${s.slice(0, 4)}-${s.slice(4)}`;
+}
+function countDone(userId, courseId) {
+  return db.prepare('SELECT COUNT(*) AS n FROM lesson_progress WHERE user_id=? AND course_id=?').get(userId, courseId).n;
+}
+function certRow(r) {
+  return { certId: r.cert_id, courseId: r.course_id, name: r.name, lessons: r.total_lessons, ts: r.issued_at, sig: r.sig };
+}
+function getCert(userId, courseId) {
+  const r = db.prepare('SELECT * FROM certificates WHERE user_id=? AND course_id=?').get(userId, courseId);
+  return r ? certRow(r) : null;
+}
+function sendProgress(res, userId, courseId, total) {
+  const done = db.prepare('SELECT lesson_id FROM lesson_progress WHERE user_id=? AND course_id=? ORDER BY lesson_id')
+    .all(userId, courseId).map(r => r.lesson_id);
+  json(res, 200, { done, total, complete: done.length >= total, cert: getCert(userId, courseId) });
+}
+
 /* ============================ GATEWAY ============================ */
 function luhn(num) {
   const d = String(num || '').replace(/\D/g, '');
@@ -255,7 +322,7 @@ let req_origin = null;
 const routes = [
   /* ---------- health ---------- */
   ['GET', /^\/api\/health$/, async (req, res) => {
-    json(res, 200, { ok: true, gateway: GATEWAY, version: '6.4.0' });
+    json(res, 200, { ok: true, gateway: GATEWAY, version: '6.5.0' });
   }],
 
   /* ---------- auth ---------- */
@@ -415,6 +482,80 @@ const routes = [
     } catch {
       json(res, 500, { error: 'Materials could not be opened.' });
     }
+  }],
+
+  /* ---------- lesson progress (server-verified completion) ---------- */
+  ['POST', /^\/api\/progress$/, async (req, res) => {
+    const user = currentUser(req);
+    if (!user) return json(res, 401, { error: 'Sign in required.' });
+    if (!rateLimit(req, 'prog', 120, 60_000)) return json(res, 429, { error: 'Slow down a moment.' });
+    const b = await readJson(req);
+    const courseId = String(b.courseId || ''), lessonId = Number(b.lessonId);
+    if (!COURSE_IDS.has(courseId)) return json(res, 400, { error: 'Unknown course.' });
+    const ent = db.prepare('SELECT 1 FROM entitlements WHERE user_id=? AND course_id=?').get(user.id, courseId);
+    if (!ent) return json(res, 403, { error: 'This course has not been purchased.' });
+    const total = await courseTotal(courseId);
+    if (!total) return json(res, 500, { error: 'Course outline unavailable.' });
+    if (!Number.isInteger(lessonId) || lessonId < 0 || lessonId >= total) return json(res, 400, { error: 'Unknown lesson.' });
+    if (b.on === false) {
+      db.prepare('DELETE FROM lesson_progress WHERE user_id=? AND course_id=? AND lesson_id=?').run(user.id, courseId, lessonId);
+    } else {
+      db.prepare(`INSERT INTO lesson_progress(user_id,course_id,lesson_id,updated_at) VALUES(?,?,?,?)
+                  ON CONFLICT(user_id,course_id,lesson_id) DO UPDATE SET updated_at=excluded.updated_at`)
+        .run(user.id, courseId, lessonId, now());
+    }
+    sendProgress(res, user.id, courseId, total);
+  }],
+  ['GET', /^\/api\/progress\/([a-z-]+)$/, async (req, res, m) => {
+    const user = currentUser(req);
+    if (!user) return json(res, 401, { error: 'Sign in required.' });
+    const ent = db.prepare('SELECT 1 FROM entitlements WHERE user_id=? AND course_id=?').get(user.id, m[1]);
+    if (!ent) return json(res, 403, { error: 'This course has not been purchased.' });
+    const total = await courseTotal(m[1]);
+    if (!total) return json(res, 500, { error: 'Course outline unavailable.' });
+    sendProgress(res, user.id, m[1], total);
+  }],
+
+  /* ---------- certificates ---------- */
+  ['POST', /^\/api\/certificate\/([a-z-]+)$/, async (req, res, m) => {
+    const user = currentUser(req);
+    if (!user) return json(res, 401, { error: 'Sign in required.' });
+    if (!rateLimit(req, 'cert', 10, 60_000)) return json(res, 429, { error: 'Too many attempts — wait a minute.' });
+    const courseId = m[1];
+    if (!COURSE_IDS.has(courseId)) return json(res, 400, { error: 'Unknown course.' });
+    const ent = db.prepare('SELECT 1 FROM entitlements WHERE user_id=? AND course_id=?').get(user.id, courseId);
+    if (!ent) return json(res, 403, { error: 'This course has not been purchased.' });
+    const total = await courseTotal(courseId);
+    if (!total) return json(res, 500, { error: 'Course outline unavailable.' });
+    const existing = getCert(user.id, courseId);
+    if (existing) return json(res, 200, { cert: existing, done: countDone(user.id, courseId), total });
+    const done = countDone(user.id, courseId);
+    if (done < total) return json(res, 409, { error: `Finish all ${total} lessons first — ${done} of ${total} done.`, done, total });
+    const b = await readJson(req);
+    const name = String(b.name || user.name || '').trim().replace(/\s+/g, ' ').slice(0, 64);
+    if (!name) return json(res, 400, { error: 'Enter the name to print on the certificate.' });
+    const certId = newCertId();
+    const issuedAt = now();
+    const sig = certSig(certId, user.id, courseId, name, issuedAt);
+    db.prepare('INSERT INTO certificates(cert_id,user_id,course_id,name,total_lessons,issued_at,sig) VALUES(?,?,?,?,?,?,?)')
+      .run(certId, user.id, courseId, name, total, issuedAt, sig);
+    json(res, 200, { cert: getCert(user.id, courseId), done, total });
+  }],
+  ['GET', /^\/api\/certificates$/, async (req, res) => {
+    const user = currentUser(req);
+    if (!user) return json(res, 401, { error: 'Sign in required.' });
+    const rows = db.prepare('SELECT * FROM certificates WHERE user_id=? ORDER BY issued_at DESC').all(user.id);
+    json(res, 200, { certs: rows.map(certRow) });
+  }],
+  /* public verification — no sign-in; reveals only the printed name, course and date */
+  ['GET', /^\/api\/certificates\/verify\/([A-Za-z0-9-]+)$/, async (req, res, m) => {
+    const r = db.prepare('SELECT * FROM certificates WHERE cert_id=?').get(m[1].toUpperCase());
+    if (!r) return json(res, 404, { valid: false, error: 'No certificate with this ID exists on this server.' });
+    const expect = certSig(r.cert_id, r.user_id, r.course_id, r.name, r.issued_at);
+    let ok = false;
+    try { ok = crypto.timingSafeEqual(Buffer.from(expect), Buffer.from(String(r.sig))); } catch {}
+    if (!ok) return json(res, 404, { valid: false, error: 'Signature mismatch — this certificate is not authentic.' });
+    json(res, 200, { valid: true, certId: r.cert_id, name: r.name, course: COURSE_TITLE[r.course_id] || r.course_id, lessons: r.total_lessons, issuedAt: r.issued_at });
   }]
 ];
 
