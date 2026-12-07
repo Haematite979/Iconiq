@@ -1,12 +1,23 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/logo";
 import { CONTACT_EMAIL, whatsappLink } from "@/lib/site";
+import AsciiCanvas, { FOOTER_ASCII_BG } from "@/components/ascii-canvas";
 
-/** Inverted black footer, sticks to the bottom of every page. */
+/** Footer with the 21st.dev "aafs bg" dither effect as its living background. */
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t-2 border-black bg-black text-white">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+    <footer className="relative mt-auto overflow-hidden bg-black text-white">
+      <AsciiCanvas
+        src="/images/footer-studio.jpg"
+        config={FOOTER_ASCII_BG}
+        className="absolute inset-0 h-full w-full"
+      />
+      {/* Legibility scrim over the animated backdrop. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/60"
+      />
+      <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="flex flex-col gap-12 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="caption text-white">Next project</p>
