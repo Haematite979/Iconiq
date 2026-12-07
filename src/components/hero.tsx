@@ -223,7 +223,10 @@ export function Hero() {
   ];
 
   return (
-    <section className="relative overflow-hidden border-b-2 border-black bg-black text-white">
+    <section
+      className="relative overflow-hidden border-b-2 border-black bg-black text-white"
+      style={{ marginTop: "calc(-1 * var(--nav-space))" }}
+    >
       {/* Animated, pointer-reactive wave field */}
       <Waves
         className="pointer-events-none absolute inset-0 h-full w-full"
@@ -248,7 +251,7 @@ export function Hero() {
         }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-20 sm:pt-16">
+      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-[calc(var(--nav-space)+36px)] text-center sm:px-6 sm:pb-20 sm:pt-[calc(var(--nav-space)+44px)]">
         {/* Announcement pill */}
         <Link
           href="/courses/design-fundamentals"

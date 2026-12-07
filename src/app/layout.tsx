@@ -47,7 +47,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <SiteHeader />
-        <main id="main" className="flex-1">
+        <main id="main" className="flex-1 pt-[var(--nav-space)]">
           {children}
         </main>
         <SiteFooter />

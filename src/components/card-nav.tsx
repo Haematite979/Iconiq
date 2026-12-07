@@ -1,293 +1,569 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { SignOutButton } from "@/components/sign-out-button";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ElementType,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 
-export type CardNavLink = { label: string; href: string };
-export type CardNavItem = { label: string; description: string; links: CardNavLink[] };
-
-export type CardNavProps = {
-  /** Logo: a URL string renders an <img>, any node renders as-is. */
-  logo?: React.ReactNode;
-  logoAlt?: string;
-  logoHref?: string;
-  items: CardNavItem[];
-  cta?: { label: string; href: string };
-  /** How cards animate in when the panel opens. */
-  cardEffect?: "rise" | "unfold" | "fade";
-  /** Open a card on click or on hover. */
-  openOn?: "click" | "hover";
-  signedIn?: boolean;
-  ariaLabel?: string;
+export type CardNavLink = { label: string; href?: string; ariaLabel?: string };
+export type CardNavItem = {
+  label: string;
+  description?: string;
+  bgColor?: string;
+  textColor?: string;
+  links?: CardNavLink[];
+};
+export type CardNavCta = {
+  label: string;
+  href?: string;
+  onClick?: (event: ReactMouseEvent<HTMLElement>) => void;
 };
 
-function Chevron({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 12 12"
-      aria-hidden="true"
-      className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-    >
-      <path d="M1.5 3.75 6 8.25l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function ArrowIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">
-      <path d="M2 8h11M9 3.5 13.5 8 9 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
+export type CardNavProps = {
+  logo?: ReactNode;
+  logoAlt?: string;
+  logoHref?: string;
+  items?: CardNavItem[];
+  cta?: CardNavCta;
+  /** Extra pills beside the CTA (session links). */
+  secondary?: ReactNode;
+  openOn?: "click" | "hover";
+  cardEffect?: "rise" | "unfold" | "fade";
+  stagger?: number;
+  bounce?: number;
+  speed?: number;
+  cardHeight?: number;
+  maxWidth?: number;
+  menuLabel?: boolean;
+  intro?: boolean;
+  linkComponent?: ElementType;
+  onLinkClick?: (
+    link: CardNavLink,
+    item: CardNavItem,
+    event: ReactMouseEvent<HTMLElement>,
+  ) => void;
+  ariaLabel?: string;
+  className?: string;
+  style?: CSSProperties;
+};
 
 /**
- * Card navigation (React Bits "CardNav" pattern, rebuilt in the iconiq
- * black & white design system): clicking a nav item drops a full-width
- * panel of cards below the bar — one card per item, with the selected
- * item's card inverted to black. Links close the panel; Escape, outside
- * clicks and route changes close it too. On mobile the same cards stack
- * under a hamburger with the auth/CTA block at the bottom.
+ * React Bits "CardNav" — faithful port of the base component (registry
+ * TS-CSS flavor): a floating glass pill with the burger on the left, the
+ * logo dead-center and a pill CTA on the right; opening it grows the same
+ * glass panel downward and cards rise into view on a spring with stagger.
+ * Adapted for iconiq: pure black & white palette, next/link routing and a
+ * `secondary` slot for the session pills.
  */
+
+/* Palette: react-bits dark glass theme neutralised to pure black & white. */
+const PALETTE: Record<string, string> = {
+  "--cn-panel": "rgba(18, 18, 18, 0.72)",
+  "--cn-solid": "#141414",
+  "--cn-edge": "rgba(255, 255, 255, 0.08)",
+  "--cn-highlight": "rgba(255, 255, 255, 0.07)",
+  "--cn-shadow":
+    "0 24px 48px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)",
+  "--cn-text": "#f4f4f5",
+  "--cn-muted": "rgba(244, 244, 245, 0.56)",
+  "--cn-hover": "rgba(255, 255, 255, 0.06)",
+  "--cn-ring": "rgba(244, 244, 245, 0.55)",
+  "--cn-tile": "linear-gradient(180deg, #2e2e2e 0%, #1c1c1c 100%)",
+  "--cn-tile-rim":
+    "inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 10px -4px rgba(0, 0, 0, 0.6)",
+  "--cn-cta": "linear-gradient(180deg, #ffffff 0%, #ebebf0 100%)",
+  "--cn-cta-ink": "#000000",
+  "--cn-cta-shadow":
+    "inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -6px rgba(0, 0, 0, 0.6)",
+  "--cn-cta-hover": "brightness(0.94)",
+};
+
+const ROOT = "card-nav";
+const PANEL = "card-nav__panel";
+const RIM = "card-nav__rim";
+const BAR = "card-nav__bar";
+const MENU = "card-nav__menu";
+const BURGER = "card-nav__burger";
+const LINE_TOP = "card-nav__line card-nav__line--top";
+const LINE_BOTTOM = "card-nav__line card-nav__line--bottom";
+const MENU_LABEL = "card-nav__menu-label";
+const WORD_OPEN = "card-nav__word card-nav__word--open";
+const WORD_CLOSE = "card-nav__word card-nav__word--close";
+const LOGO = "card-nav__logo";
+const RIGHT = "card-nav__right";
+const CTA = "card-nav__cta";
+const CTA_WIDE = "card-nav__cta card-nav__cta--wide";
+const END = "card-nav__end";
+const CONTENT = "card-nav__content";
+const CARDS = "card-nav__cards";
+const CARD = "card-nav__card";
+const CARD_HEAD = "card-nav__card-head";
+const LABEL = "card-nav__label";
+const DESCRIPTION = "card-nav__description";
+const LINKS = "card-nav__links";
+const LINK = "card-nav__link";
+const ARROW = "card-nav__arrow";
+const ARROW_OUT = "card-nav__arrow-icon card-nav__arrow-icon--out";
+const ARROW_IN = "card-nav__arrow-icon card-nav__arrow-icon--in";
+
+const NARROW = 560;
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+/** Diagonal arrow used by card links: the out copy leaves, the in copy enters. */
+function ArrowUpRight({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 14 14"
+      width="14"
+      height="14"
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3.5 10.5 10.5 3.5M4.75 3.5h5.75v5.75" />
+    </svg>
+  );
+}
+
 export default function CardNav({
   logo,
   logoAlt = "Logo",
   logoHref = "/",
-  items,
+  items = [],
   cta,
-  cardEffect = "rise",
+  secondary,
   openOn = "click",
-  signedIn = false,
+  cardEffect = "rise",
+  stagger = 0.12,
+  bounce = 0.2,
+  speed = 1,
+  cardHeight = 176,
+  maxWidth = 800,
+  menuLabel = true,
+  intro = true,
+  linkComponent: LinkComponentProp = Link,
+  onLinkClick,
   ariaLabel = "Main",
+  className = "",
+  style,
 }: CardNavProps) {
-  const pathname = usePathname();
-  const [active, setActive] = useState<number | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const rootRef = useRef<HTMLElement | null>(null);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const open = active !== null;
-
-  const closeAll = () => {
-    setActive(null);
-    setMobileOpen(false);
-  };
-
-  const toggleItem = (i: number) => {
-    setActive((cur) => (cur === i ? null : i));
-  };
-
-  const openItem = (i: number) => {
-    if (hoverTimer.current) {
-      clearTimeout(hoverTimer.current);
-      hoverTimer.current = null;
-    }
-    setActive(i);
-  };
-
-  const scheduleClose = () => {
-    if (openOn !== "hover") return;
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    hoverTimer.current = setTimeout(() => setActive(null), 150);
-  };
-
-  // Route changes and link clicks close everything.
-  useEffect(() => {
-    closeAll();
-  }, [pathname]);
-
-  // Escape and outside clicks close the panels.
-  useEffect(() => {
-    if (!open && !mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeAll();
-    };
-    const onDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) closeAll();
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [open, mobileOpen]);
-
-  useEffect(
-    () => () => {
-      if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    },
-    [],
+  const LinkComponent = LinkComponentProp as unknown as React.FC<
+    Record<string, unknown>
+  >;
+  const contentId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const engineRef = useRef<{ wake: () => void; refresh: () => void } | null>(
+    null,
   );
+  const leaveRef = useRef(0);
+  const barRef = useRef<HTMLDivElement>(null);
+  const introRef = useRef(intro);
+  const [openState, setOpenState] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  const [shown, setShown] = useState(false);
 
-  const effectClass = (shown: boolean, i: number) => {
-    const delay = shown ? { transitionDelay: `${i * 60}ms` } : { transitionDelay: "0ms" };
-    if (cardEffect === "fade") {
-      return { className: `opacity-0 transition-opacity duration-300 ease-out ${shown ? "opacity-100" : ""}`, style: delay };
-    }
-    if (cardEffect === "unfold") {
-      return {
-        className: `origin-top opacity-0 transition-all duration-300 ease-out ${shown ? "scale-y-100 opacity-100" : "scale-y-0"}`,
-        style: delay,
-      };
-    }
-    return {
-      className: `translate-y-4 opacity-0 transition-all duration-300 ease-out ${shown ? "translate-y-0 opacity-100" : ""}`,
-      style: delay,
-    };
+  const hasCta = Boolean(cta);
+  const hasSecondary = Boolean(secondary);
+  const open = openState;
+
+  const settings = {
+    open,
+    cardEffect,
+    stagger: clamp(stagger, 0, 0.3),
+    bounce: clamp(bounce, 0, 1),
+    speed: clamp(speed, 0.2, 3),
+  };
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  const vars: Record<string, string> = {
+    ...PALETTE,
+    "--cn-max": `${maxWidth}px`,
+    "--cn-bar": "60px",
+    "--cn-inset": "8px",
+    "--cn-gap": "8px",
+    "--cn-radius": "18px",
+    "--cn-logo": "30px",
+    "--cn-card": `${cardHeight}px`,
+    "--cn-blur": "blur(20px) saturate(1.6)",
   };
 
-  const renderCard = (item: CardNavItem, i: number, shown: boolean) => {
-    const isSelected = active === i;
-    const fx = effectClass(shown, i);
+  const setOpen = (next: boolean) => {
+    if (next === open) return;
+    setOpenState(next);
+  };
+  const setOpenRef = useRef(setOpen);
+  setOpenRef.current = setOpen;
+
+  /* Spring engine: drives panel height + per-card rise on one spring. */
+  useEffect(() => {
+    const panel = panelRef.current;
+    const content = contentRef.current;
+    if (!panel || !content) return undefined;
+    const reduce =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const state = {
+      p: settingsRef.current.open ? 1 : 0,
+      v: 0,
+      height: content.offsetHeight,
+      bar: 60,
+    };
+    let raf = 0;
+    let last = 0;
+
+    const render = () => {
+      const s = settingsRef.current;
+      state.bar =
+        parseFloat(getComputedStyle(panel).getPropertyValue("--cn-bar")) || 60;
+      panel.style.height = `${state.bar + Math.max(0, state.p) * state.height}px`;
+      const cards = cardRefs.current.filter(
+        (card): card is HTMLDivElement => card !== null,
+      );
+      const count = cards.length;
+      const lag = count > 1 ? Math.min(s.stagger, 0.7 / (count - 1)) : 0;
+      const span = 1 - lag * (count - 1);
+      cards.forEach((card, index) => {
+        const local = clamp((state.p - index * lag) / Math.max(span, 0.05), 0, 1);
+        const e = easeOut(local);
+        if (s.cardEffect === "unfold") {
+          card.style.transform = `translateY(${(1 - e) * -10}px) rotateX(${(1 - e) * -72}deg)`;
+          card.style.opacity = `${clamp(local * 1.8, 0, 1)}`;
+          card.style.filter = "";
+        } else if (s.cardEffect === "fade") {
+          card.style.transform = `translateY(${(1 - e) * 6}px)`;
+          card.style.opacity = `${e}`;
+          card.style.filter = e < 0.999 ? `blur(${(1 - e) * 6}px)` : "";
+        } else {
+          card.style.transform = `translateY(${(1 - e) * 26}px) scale(${0.97 + 0.03 * e})`;
+          card.style.opacity = `${e}`;
+          card.style.filter = "";
+        }
+      });
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+      const s = settingsRef.current;
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const target = s.open ? 1 : 0;
+      if (reduce) {
+        state.p = target;
+        state.v = 0;
+      } else {
+        const k = 160 * s.speed * s.speed;
+        const zeta = s.open ? 1 - 0.68 * s.bounce : 1;
+        const steps = Math.ceil(dt / (1 / 240));
+        const h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          state.v += (-k * (state.p - target) - 2 * zeta * Math.sqrt(k) * state.v) * h;
+          state.p += state.v * h;
+        }
+      }
+      const done = Math.abs(state.p - target) < 0.0005 && Math.abs(state.v) < 0.002;
+      if (done) {
+        state.p = target;
+        state.v = 0;
+      }
+      render();
+      if (done && target === 0) setShown(false);
+      if (!done) raf = requestAnimationFrame(tick);
+    };
+
+    const wake = () => {
+      if (!raf) {
+        last = 0;
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    engineRef.current = {
+      wake,
+      refresh: () => {
+        state.height = content.offsetHeight;
+        render();
+      },
+    };
+
+    render();
+    const observer = new ResizeObserver(() => {
+      state.height = content.offsetHeight;
+      render();
+    });
+    observer.observe(content);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      engineRef.current = null;
+    };
+  }, [items.length, hasCta, hasSecondary, narrow]);
+
+  useLayoutEffect(() => {
+    if (open) setShown(true);
+    engineRef.current?.refresh();
+    engineRef.current?.wake();
+  }, [open]);
+
+  useEffect(() => {
+    engineRef.current?.refresh();
+  });
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const measure = () => setNarrow(root.offsetWidth < NARROW);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && rootRef.current?.contains(target)) return;
+      setOpenRef.current(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpenRef.current(false);
+      menuRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  useEffect(() => () => window.clearTimeout(leaveRef.current), []);
+
+  /* Intro: the panel unfolds from a pill into its rounded shape, then the
+     bar children rise in one by one. */
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const bar = barRef.current;
+    if (!panel || !bar || !introRef.current) return;
+    introRef.current = false;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const width = panel.offsetWidth;
+    const height = panel.offsetHeight;
+    const radius =
+      parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 18;
+    panel.animate(
+      [
+        {
+          clipPath: `inset(0px ${Math.max(0, (width - height) / 2)}px round ${height / 2}px)`,
+          opacity: 0,
+        },
+        { clipPath: `inset(0px 0px round ${radius}px)`, opacity: 1 },
+      ],
+      { duration: 820, easing: EASE_OUT, fill: "backwards" },
+    );
+    Array.from(bar.children).forEach((child, index) => {
+      child.animate(
+        [
+          { opacity: 0, transform: "translateY(8px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: 560, delay: 220 + index * 70, easing: EASE_OUT, fill: "backwards" },
+      );
+    });
+  }, []);
+
+  const hover = openOn === "hover";
+
+  const onPointerEnter = (event: ReactPointerEvent) => {
+    if (!hover || event.pointerType === "touch") return;
+    window.clearTimeout(leaveRef.current);
+    setOpen(true);
+  };
+
+  const onPointerLeave = (event: ReactPointerEvent) => {
+    if (!hover || event.pointerType === "touch") return;
+    window.clearTimeout(leaveRef.current);
+    leaveRef.current = window.setTimeout(() => setOpenRef.current(false), 160);
+  };
+
+  const anchor = (
+    target: CardNavLink | CardNavCta,
+    props: Record<string, unknown>,
+    children: ReactNode,
+  ) => {
+    if (!target.href) {
+      return (
+        <button type="button" {...props}>
+          {children}
+        </button>
+      );
+    }
     return (
-      <article
-        key={item.label}
-        className={`flex flex-col border-2 border-black p-5 ${isSelected ? "bg-black text-white" : "bg-white"} ${fx.className}`}
-        style={fx.style}
-      >
-        <h3 className="h3" style={{ fontFamily: "var(--font-display)" }}>
-          {item.label}
-        </h3>
-        <p className="mt-2 text-[14px] leading-snug">{item.description}</p>
-        <ul className="mt-4 flex flex-col gap-1">
-          {item.links.map((l) => (
-            <li key={l.href}>
-              <Link
-                href={l.href}
-                onClick={closeAll}
-                className="inline-flex min-h-9 items-center gap-2 text-[14px] font-semibold underline-offset-4 hover:underline hover:decoration-2"
-              >
-                <ArrowIcon />
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </article>
+      <LinkComponent href={target.href} {...props}>
+        {children}
+      </LinkComponent>
     );
   };
 
-  const auth = signedIn ? (
-    <>
-      <Link href="/account" className="btn-ghost">
-        Account
-      </Link>
-      <SignOutButton />
-    </>
-  ) : (
-    <Link href="/login" className="btn-ghost">
-      Log in
-    </Link>
-  );
+  const ctaButton = (target: CardNavCta, wide: boolean) =>
+    anchor(
+      target,
+      {
+        className: wide ? CTA_WIDE : CTA,
+        tabIndex: wide && !open ? -1 : undefined,
+        onClick: (event: ReactMouseEvent<HTMLElement>) => {
+          target.onClick?.(event);
+          if (wide) setOpen(false);
+        },
+      },
+      target.label,
+    );
 
   return (
-    <header ref={rootRef} className="sticky top-0 z-40 border-b-2 border-black bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        {/* Logo */}
-        <Link href={logoHref} aria-label={logoAlt} className="shrink-0">
-          {typeof logo === "string" ? <img src={logo} alt={logoAlt} className="block h-11 w-auto" /> : logo}
-        </Link>
+    <div
+      ref={rootRef}
+      className={[ROOT, className].filter(Boolean).join(" ")}
+      data-open={open ? "" : undefined}
+      data-shown={shown || open ? "" : undefined}
+      data-narrow={narrow ? "" : undefined}
+      style={{ ...vars, ...style } as CSSProperties}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+    >
+      <nav ref={panelRef} className={PANEL} aria-label={ariaLabel}>
+        <div ref={barRef} className={BAR}>
+          <button
+            ref={menuRef}
+            type="button"
+            className={MENU}
+            data-icon-only={menuLabel ? undefined : ""}
+            aria-expanded={open}
+            aria-controls={contentId}
+            aria-label={menuLabel ? undefined : open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen(!open)}
+          >
+            <span className={BURGER} aria-hidden="true">
+              <span className={LINE_TOP} />
+              <span className={LINE_BOTTOM} />
+            </span>
+            {menuLabel && (
+              <span className={MENU_LABEL}>
+                <span className={WORD_OPEN} aria-hidden={open}>
+                  Menu
+                </span>
+                <span className={WORD_CLOSE} aria-hidden={!open}>
+                  Close
+                </span>
+              </span>
+            )}
+          </button>
 
-        {/* Desktop items */}
-        <nav aria-label={ariaLabel} className="hidden items-center gap-8 md:flex">
-          {items.map((item, i) => {
-            const isOpen = active === i;
-            return (
-              <button
-                key={item.label}
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls="card-nav-panel"
-                onClick={() => toggleItem(i)}
-                onMouseEnter={openOn === "hover" ? () => openItem(i) : undefined}
-                className={`inline-flex items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline hover:decoration-2 ${
-                  isOpen ? "underline decoration-2" : ""
-                }`}
-              >
-                {item.label}
-                <Chevron open={isOpen} />
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Desktop auth + CTA */}
-        <div className="hidden items-center gap-3 md:flex">
-          {auth}
-          {cta && (
-            <Link href={cta.href} className="btn-primary">
-              {cta.label}
-            </Link>
+          {logo && (
+            <LinkComponent href={logoHref} className={LOGO} aria-label={logoAlt}>
+              {typeof logo === "string" ? (
+                <img src={logo} alt="" draggable={false} />
+              ) : (
+                logo
+              )}
+            </LinkComponent>
           )}
-        </div>
 
-        {/* Mobile hamburger */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-expanded={mobileOpen}
-          aria-controls="card-nav-mobile"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          className="inline-flex size-12 items-center justify-center border-2 border-black bg-white text-black md:hidden"
-        >
-          {mobileOpen ? (
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-              <path d="M2 2l14 14M16 2L2 16" stroke="currentColor" strokeWidth="2.5" />
-            </svg>
-          ) : (
-            <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
-              <path d="M0 1h20M0 7h20M0 13h20" stroke="currentColor" strokeWidth="2.5" />
-            </svg>
-          )}
-        </button>
-      </div>
-
-      {/* Desktop card panel */}
-      <div
-        id="card-nav-panel"
-        role="region"
-        aria-label="Menu"
-        aria-hidden={!open}
-        className={`absolute inset-x-0 top-full hidden border-b-2 border-black bg-white transition-[grid-template-rows,visibility] duration-300 ease-out md:grid ${
-          open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
-        }`}
-      >
-        <div className="overflow-hidden">
-          <div className="mx-auto grid max-w-6xl gap-4 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-            {items.map((item, i) => renderCard(item, i, open))}
+          <div className={RIGHT}>
+            {secondary && !narrow && secondary}
+            {cta && !narrow && ctaButton(cta, false)}
           </div>
         </div>
-      </div>
 
-      {/* Mobile panel: stacked cards + auth/CTA */}
-      <div
-        id="card-nav-mobile"
-        role="region"
-        aria-label="Menu"
-        aria-hidden={!mobileOpen}
-        className={`absolute inset-x-0 top-full grid border-b-2 border-black bg-white transition-[grid-template-rows,visibility] duration-300 ease-out ${
-          mobileOpen ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
-        } md:hidden`}
-      >
-        <div className="overflow-hidden">
-          <div className="flex flex-col gap-4 p-4 sm:px-6">
-            {items.map((item, i) => renderCard(item, i, mobileOpen))}
-            <div className="mt-2 flex flex-col gap-3">
-              {auth}
-              {cta && (
-                <Link href={cta.href} onClick={closeAll} className="btn-primary w-full">
-                  {cta.label}
-                </Link>
+        <div ref={contentRef} id={contentId} className={CONTENT} aria-hidden={!open}>
+          <div className={CARDS}>
+            {items.map((item, index) => (
+              <div
+                key={`${item.label}-${index}`}
+                ref={(element) => {
+                  cardRefs.current[index] = element;
+                }}
+                className={CARD}
+                data-tinted={item.bgColor ? "" : undefined}
+                style={
+                  item.bgColor
+                    ? { background: item.bgColor, color: item.textColor }
+                    : undefined
+                }
+              >
+                <div className={CARD_HEAD}>
+                  <span className={LABEL}>{item.label}</span>
+                  {item.description && (
+                    <p className={DESCRIPTION}>{item.description}</p>
+                  )}
+                </div>
+                <ul className={LINKS}>
+                  {(item.links ?? []).map((link, linkIndex) => (
+                    <li key={`${link.label}-${linkIndex}`}>
+                      {anchor(
+                        link,
+                        {
+                          className: LINK,
+                          "aria-label": link.ariaLabel,
+                          tabIndex: open ? undefined : -1,
+                          onClick: (event: ReactMouseEvent<HTMLElement>) => {
+                            onLinkClick?.(link, item, event);
+                            setOpen(false);
+                          },
+                        },
+                        <>
+                          <span className={ARROW} aria-hidden="true">
+                            <ArrowUpRight className={ARROW_OUT} />
+                            <ArrowUpRight className={ARROW_IN} />
+                          </span>
+                          {link.label}
+                        </>,
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {(narrow && cta) || (narrow && secondary) ? (
+            <div
+              ref={(element) => {
+                cardRefs.current[items.length] = element;
+              }}
+              className={END}
+            >
+              {cta && narrow && ctaButton(cta, true)}
+              {secondary && narrow && (
+                <div className="card-nav__secondary-narrow">{secondary}</div>
               )}
             </div>
-          </div>
+          ) : null}
         </div>
-      </div>
-    </header>
+        <span className={RIM} />
+      </nav>
+    </div>
   );
 }

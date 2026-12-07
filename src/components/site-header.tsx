@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { Logo } from "@/components/logo";
+import { SignOutButton } from "@/components/sign-out-button";
 import CardNav, { type CardNavItem } from "@/components/card-nav";
 
 const NAV_ITEMS: CardNavItem[] = [
@@ -39,20 +41,35 @@ const NAV_ITEMS: CardNavItem[] = [
   },
 ];
 
-/** Sticky site header: CardNav bar with expandable cards, session-aware CTAs. */
+/** Fixed floating CardNav: glass pill with centered logo, session pills, CTA. */
 export async function SiteHeader() {
   const user = await getSessionUser();
 
+  const secondary = user ? (
+    <>
+      <Link href="/account" className="card-nav__ghost">
+        Account
+      </Link>
+      <SignOutButton className="card-nav__ghost" />
+    </>
+  ) : (
+    <Link href="/login" className="card-nav__ghost">
+      Log in
+    </Link>
+  );
+
   return (
     <CardNav
-      logo={<Logo />}
+      className="card-nav--fixed"
+      logo={<Logo invert />}
       logoAlt="iconiq — home"
       logoHref="/"
       items={NAV_ITEMS}
       cta={{ label: "Hire me", href: "/services" }}
+      secondary={secondary}
       cardEffect="rise"
       openOn="click"
-      signedIn={Boolean(user)}
+      ariaLabel="Main"
     />
   );
 }
