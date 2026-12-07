@@ -12,10 +12,15 @@ export function SiteFooter() {
         config={FOOTER_ASCII_BG}
         className="absolute inset-0 h-full w-full"
       />
-      {/* Legibility scrim over the animated backdrop. */}
+      {/* Legibility scrim over the animated backdrop. Kept pure black (not the
+          primary token) so the referenced green terminal palette stays true. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/60"
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.6) 100%)",
+        }}
       />
       <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="flex flex-col gap-12 md:flex-row md:items-end md:justify-between">

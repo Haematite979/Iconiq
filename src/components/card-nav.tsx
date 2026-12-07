@@ -61,29 +61,30 @@ export type CardNavProps = {
  * TS-CSS flavor): a floating glass pill with the burger on the left, the
  * logo dead-center and a pill CTA on the right; opening it grows the same
  * glass panel downward and cards rise into view on a spring with stagger.
- * Adapted for iconiq: pure black & white palette, next/link routing and a
- * `secondary` slot for the session pills.
+ * Adapted for iconiq: primary-navy (#03045e) glass palette, next/link routing
+ * and a `secondary` slot for the session pills.
  */
 
-/* Palette: react-bits dark glass theme neutralised to pure black & white. */
+/* Palette: react-bits dark glass theme re-tinted to the iconiq primary navy
+   (#03045e) — same glass design, hues shifted from neutral grey to navy. */
 const PALETTE: Record<string, string> = {
-  "--cn-panel": "rgba(18, 18, 18, 0.72)",
-  "--cn-solid": "#141414",
-  "--cn-edge": "rgba(255, 255, 255, 0.08)",
-  "--cn-highlight": "rgba(255, 255, 255, 0.07)",
+  "--cn-panel": "rgba(10, 12, 28, 0.76)",
+  "--cn-solid": "#0e1124",
+  "--cn-edge": "rgba(158, 176, 255, 0.10)",
+  "--cn-highlight": "rgba(198, 212, 255, 0.09)",
   "--cn-shadow":
-    "0 24px 48px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)",
-  "--cn-text": "#f4f4f5",
-  "--cn-muted": "rgba(244, 244, 245, 0.56)",
-  "--cn-hover": "rgba(255, 255, 255, 0.06)",
-  "--cn-ring": "rgba(244, 244, 245, 0.55)",
-  "--cn-tile": "linear-gradient(180deg, #2e2e2e 0%, #1c1c1c 100%)",
+    "0 24px 48px -20px rgba(2, 3, 40, 0.8), 0 6px 16px -8px rgba(2, 3, 40, 0.5)",
+  "--cn-text": "#f3f4ff",
+  "--cn-muted": "rgba(224, 230, 255, 0.56)",
+  "--cn-hover": "rgba(148, 168, 255, 0.10)",
+  "--cn-ring": "rgba(208, 218, 255, 0.55)",
+  "--cn-tile": "linear-gradient(180deg, #1e2344 0%, #11142e 100%)",
   "--cn-tile-rim":
-    "inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 10px -4px rgba(0, 0, 0, 0.6)",
+    "inset 0 0 0 1px rgba(158, 176, 255, 0.10), inset 0 1px 0 rgba(198, 212, 255, 0.12), 0 4px 10px -4px rgba(2, 3, 40, 0.6)",
   "--cn-cta": "linear-gradient(180deg, #ffffff 0%, #ebebf0 100%)",
-  "--cn-cta-ink": "#000000",
+  "--cn-cta-ink": "#03045e",
   "--cn-cta-shadow":
-    "inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -6px rgba(0, 0, 0, 0.6)",
+    "inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -6px rgba(2, 3, 40, 0.6)",
   "--cn-cta-hover": "brightness(0.94)",
 };
 

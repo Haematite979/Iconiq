@@ -1,9 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  /* Design system: pure black & white only. */
-  --color-ink: #000000;
+  /* Design system: navy & white. #03045e is the primary color and plays the
+     "ink" role (text, borders, inverted sections, primary buttons). It is
+     registered as Tailwind's `black` so every existing black utility across
+     the app renders the primary navy — one source of truth, no grey. */
+  --color-ink: #03045e;
   --color-paper: #ffffff;
+  --color-black: #03045e;
 
   /* Fonts wired to next/font variables (set on <html>). */
   --font-display: var(--font-funnel), "Archivo", ui-sans-serif, sans-serif;
@@ -25,7 +29,7 @@ html {
 
 body {
   background: #ffffff;
-  color: #000000;
+  color: #03045e;
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
@@ -135,7 +139,7 @@ body {
   }
 
   .checkbox:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5 8.5 15 16 5.5' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5 8.5 15 16 5.5' fill='none' stroke='%2303045e' stroke-width='3'/%3E%3C/svg%3E");
     background-size: 14px;
     background-position: center;
     background-repeat: no-repeat;
@@ -146,7 +150,7 @@ body {
   }
 
   .radio:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='5' y='5' width='10' height='10' fill='black'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='5' y='5' width='10' height='10' fill='%2303045e'/%3E%3C/svg%3E");
     background-size: 12px;
     background-position: center;
     background-repeat: no-repeat;
@@ -157,9 +161,9 @@ body {
   /* Hero texture: faint square grid + dot markers at intersections. */
   .hero-grid {
     background-image:
-      radial-gradient(circle at 0 0, rgba(0, 0, 0, 0.16) 0 1.5px, transparent 1.7px),
-      linear-gradient(to right, rgba(0, 0, 0, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+      radial-gradient(circle at 0 0, rgba(3, 4, 94, 0.16) 0 1.5px, transparent 1.7px),
+      linear-gradient(to right, rgba(3, 4, 94, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(3, 4, 94, 0.07) 1px, transparent 1px);
     background-size:
       32px 32px,
       32px 32px,
@@ -178,7 +182,7 @@ body {
 /* Custom scrollbar for long lists (lesson sidebar, tables). */
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: #000000 #ffffff;
+  scrollbar-color: #03045e #ffffff;
 }
 
 .scroll-thin::-webkit-scrollbar {
@@ -188,11 +192,11 @@ body {
 
 .scroll-thin::-webkit-scrollbar-track {
   background: #ffffff;
-  border-left: 1px solid #000000;
+  border-left: 1px solid #03045e;
 }
 
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: #000000;
+  background: #03045e;
 }
 
 /* =========================================================================

@@ -241,13 +241,13 @@ export function Hero() {
         rotation={8}
       />
 
-      {/* Pure-black radial veil so the copy stays readable over the lines */}
+      {/* Primary-navy radial veil so the copy stays readable over the lines */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 58% 48% at 50% 32%, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.62) 55%, rgba(0,0,0,0) 100%)",
+            "radial-gradient(ellipse 58% 48% at 50% 32%, rgba(3,4,94,0.94) 0%, rgba(3,4,94,0.62) 55%, rgba(3,4,94,0) 100%)",
         }}
       />
 

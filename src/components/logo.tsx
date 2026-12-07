@@ -8,8 +8,8 @@ export function LogoMark({
   invert?: boolean;
   className?: string;
 }) {
-  const bg = invert ? "#ffffff" : "#000000";
-  const fg = invert ? "#000000" : "#ffffff";
+  const bg = invert ? "#ffffff" : "#03045e";
+  const fg = invert ? "#03045e" : "#ffffff";
   return (
     <svg
       width={size}

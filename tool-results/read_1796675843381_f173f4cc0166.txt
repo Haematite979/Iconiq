@@ -1,0 +1,1445 @@
+     1→"use client";
+     2→
+     3→import { useEffect, useRef } from "react";
+     4→
+     5→/**
+     6→ * AsciiCanvas — a Canvas2D reimplementation of the "aafs bg" ASCII/dither
+     7→ * effect from 21st.dev.
+     8→ *
+     9→ * Pipeline (per frame):
+    10→ *  1. Draw the source photo (bgMode: blurred copy / solid / photo / none).
+    11→ *  2. Sample the photo on a cellSize grid (average color + luminance).
+    12→ *  3. Draw one primitive per cell for the active renderMode (25 modes),
+    13→ *     honoring coverage / density / invert / edgeEmphasis.
+    14→ *  4. Whole-canvas color adjustments: brightness, contrast, saturation,
+    15→ *     grayscale, then `tint` at `tintOpacity` via `overlayBlend`, then blur.
+    16→ *  5. Post effects in canonical order: scanLines, vignette, bloom, chromatic,
+    17→ *     filmGrain, glitch, halftone, pixelate, filmDust.
+    18→ *  6. Optional light glows. 7. Optional reveal mask back to the plain photo.
+    19→ *  8. Animation via animStyle (wave / pulse / shimmer / ripple / flicker).
+    20→ *
+    21→ * All internal drawing happens in device pixels on identity-transform
+    22→ * contexts so canvas filter() blur radii stay consistent across DPRs.
+    23→ */
+    24→
+    25→/* ------------------------------------------------------------------ */
+    26→/* Types                                                               */
+    27→/* ------------------------------------------------------------------ */
+    28→
+    29→export type RenderMode =
+    30→  | "characters"
+    31→  | "dither"
+    32→  | "mosaic"
+    33→  | "pixel"
+    34→  | "dots"
+    35→  | "cross"
+    36→  | "diamond"
+    37→  | "voxel"
+    38→  | "lego"
+    39→  | "mixed"
+    40→  | "lines"
+    41→  | "diagonal"
+    42→  | "braille"
+    43→  | "disco"
+    44→  | "hexdump"
+    45→  | "matrix"
+    46→  | "rings"
+    47→  | "hearts"
+    48→  | "stars"
+    49→  | "hexagons"
+    50→  | "triangles"
+    51→  | "bubbles"
+    52→  | "hatch"
+    53→  | "contour"
+    54→  | "halfblocks";
+    55→
+    56→export type EffectState = { enabled: boolean; intensity: number };
+    57→
+    58→export type LightPoint = {
+    59→  /** Normalized 0-1 position. */
+    60→  x: number;
+    61→  y: number;
+    62→  /** Radius as % of the canvas diagonal. */
+    63→  radius: number;
+    64→  /** 0-100. */
+    65→  intensity: number;
+    66→  color?: string;
+    67→};
+    68→
+    69→export type CurvePoint = { x: number; y: number };
+    70→
+    71→export type AsciiCanvasConfig = {
+    72→  renderMode: RenderMode;
+    73→  bgMode: "blur" | "solid" | "photo" | "none";
+    74→  bgBlur: number;
+    75→  bgOpacity: number;
+    76→  cellSize: number;
+    77→  /** % of cells that get drawn. */
+    78→  coverage: number;
+    79→  invert: boolean;
+    80→  styleBlend: GlobalCompositeOperation;
+    81→  charSet: "binary" | "ascii" | "blocks" | "letters" | "numbers" | "custom";
+    82→  customChars: string;
+    83→  brightness: number;
+    84→  /** 100 = neutral. */
+    85→  contrast: number;
+    86→  edgeEmphasis: number;
+    87→  density: number;
+    88→  toneCurve: CurvePoint[];
+    89→  tint: string;
+    90→  tintOpacity: number;
+    91→  overlayBlend: GlobalCompositeOperation;
+    92→  /** 100 = neutral. */
+    93→  saturation: number;
+    94→  grayscale: number;
+    95→  blurType:
+    96→    | "off"
+    97→    | "gaussian"
+    98→    | "directional"
+    99→    | "tilt"
+   100→    | "lens"
+   101→    | "progressive"
+   102→    | "zoom";
+   103→  blurAmount: number;
+   104→  blurAngle: number;
+   105→  directionalBothSides: boolean;
+   106→  tiltFocus: number;
+   107→  tiltPosition: number;
+   108→  tiltFeather: number;
+   109→  lensFocus: number;
+   110→  blurCenterX: number;
+   111→  blurCenterY: number;
+   112→  progressivePosition: number;
+   113→  progressiveReverse: boolean;
+   114→  pfx: Partial<
+   115→    Record<
+   116→      | "scanLines"
+   117→      | "vignette"
+   118→      | "bloom"
+   119→      | "chromatic"
+   120→      | "filmGrain"
+   121→      | "glitch"
+   122→      | "halftone"
+   123→      | "pixelate"
+   124→      | "filmDust",
+   125→      EffectState
+   126→    >
+   127→  >;
+   128→  animated: boolean;
+   129→  animStyle: "wave" | "pulse" | "shimmer" | "ripple" | "flicker";
+   130→  animSpeed: EffectState;
+   131→  animIntensity: EffectState;
+   132→  lights: { enabled: boolean; points: LightPoint[] };
+   133→  mask: {
+   134→    enabled: boolean;
+   135→    tool?: string;
+   136→    brushSize?: number;
+   137→    showOverlay?: boolean;
+   138→    invert: boolean;
+   139→    dataUrl: string | null;
+   140→    shapes?: unknown[];
+   141→  };
+   142→};
+   143→
+   144→export type AsciiCanvasProps = {
+   145→  src: string;
+   146→  config: AsciiCanvasConfig;
+   147→  className?: string;
+   148→  style?: React.CSSProperties;
+   149→};
+   150→
+   151→/* ------------------------------------------------------------------ */
+   152→/* Recipe preset — the referenced 21st.dev "aafs bg" design            */
+   153→/* ------------------------------------------------------------------ */
+   154→
+   155→export const FOOTER_ASCII_BG: AsciiCanvasConfig = {
+   156→  renderMode: "dither",
+   157→  bgMode: "blur",
+   158→  bgBlur: 0,
+   159→  bgOpacity: 100,
+   160→  cellSize: 14,
+   161→  coverage: 96,
+   162→  invert: false,
+   163→  styleBlend: "source-over",
+   164→  charSet: "binary",
+   165→  customChars: "",
+   166→  brightness: 0,
+   167→  contrast: 115,
+   168→  edgeEmphasis: 40,
+   169→  density: 0,
+   170→  toneCurve: [
+   171→    { x: 0, y: 0 },
+   172→    { x: 1, y: 1 },
+   173→  ],
+   174→  tint: "#00ff66",
+   175→  tintOpacity: 45,
+   176→  overlayBlend: "overlay",
+   177→  saturation: 100,
+   178→  grayscale: 0,
+   179→  blurType: "off",
+   180→  blurAmount: 35,
+   181→  blurAngle: 0,
+   182→  directionalBothSides: false,
+   183→  tiltFocus: 35,
+   184→  tiltPosition: 50,
+   185→  tiltFeather: 15,
+   186→  lensFocus: 40,
+   187→  blurCenterX: 50,
+   188→  blurCenterY: 50,
+   189→  progressivePosition: 55,
+   190→  progressiveReverse: false,
+   191→  pfx: {
+   192→    vignette: { enabled: true, intensity: 38 },
+   193→    scanLines: { enabled: true, intensity: 28 },
+   194→    chromatic: { enabled: true, intensity: 40 },
+   195→    bloom: { enabled: true, intensity: 60 },
+   196→    filmGrain: { enabled: true, intensity: 40 },
+   197→    glitch: { enabled: true, intensity: 20 },
+   198→    pixelate: { enabled: false, intensity: 15 },
+   199→    halftone: { enabled: false, intensity: 20 },
+   200→    filmDust: { enabled: false, intensity: 20 },
+   201→  },
+   202→  animated: true,
+   203→  animStyle: "flicker",
+   204→  animSpeed: { enabled: true, intensity: 100 },
+   205→  animIntensity: { enabled: true, intensity: 60 },
+   206→  lights: { enabled: false, points: [] },
+   207→  mask: {
+   208→    enabled: false,
+   209→    tool: "freehand",
+   210→    brushSize: 30,
+   211→    showOverlay: false,
+   212→    invert: false,
+   213→    dataUrl: null,
+   214→    shapes: [],
+   215→  },
+   216→};
+   217→
+   218→/* ------------------------------------------------------------------ */
+   219→/* Constants + small helpers                                           */
+   220→/* ------------------------------------------------------------------ */
+   221→
+   222→const CHARSETS: Record<AsciiCanvasConfig["charSet"], string> = {
+   223→  binary: "01",
+   224→  ascii: " .`'\",:;!?~-+_*:iicooaOkbdpqmwm&8%B$#@",
+   225→  blocks: " ░▒▓█",
+   226→  letters: "ICONIQ",
+   227→  numbers: "0123456789",
+   228→  custom: "",
+   229→};
+   230→
+   231→const HEX_GLYPHS = "0123456789ABCDEF";
+   232→const MATRIX_GLYPHS =
+   233→  "アィウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789";
+   234→
+   235→// 8x8 ordered Bayer matrix, normalized to 0..1.
+   236→const BAYER = (() => {
+   237→  const m = [
+   238→    0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36,
+   239→    14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41,
+   240→    51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55,
+   241→    23, 61, 29, 53, 21,
+   242→  ];
+   243→  return m.map((v) => v / 64);
+   244→})();
+   245→
+   246→/** Luminance ramp colors (rgb grays) for glyph/shape modes — the aafs look
+   247→ * colors each element by its cell luminance so the pattern reads over the
+   248→ * photo; the tint pass then casts everything in the design's color. */
+   249→const GRAY_COLORS = Array.from({ length: 33 }, (_, k) => {
+   250→  const v = Math.round((255 * k) / 32);
+   251→  return `rgb(${v},${v},${v})`;
+   252→});
+   253→
+   254→/** Modes that REPLACE the photo with per-cell fills keep the photo's own
+   255→ * colors; outline/glyph modes color by luminance instead. */
+   256→const FILL_MODES = new Set<RenderMode>([
+   257→  "mosaic",
+   258→  "pixel",
+   259→  "voxel",
+   260→  "lego",
+   261→  "mixed",
+   262→  "triangles",
+   263→  "hexagons",
+   264→  "halfblocks",
+   265→]);
+   266→
+   267→const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+   268→
+   269→/** Deterministic 2-int hash → 0..1 (stable across frames). */
+   270→function hash2(a: number, b: number): number {
+   271→  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) >>> 0;
+   272→  h = (h ^ (h >>> 13)) >>> 0;
+   273→  h = Math.imul(h, 1274126177) >>> 0;
+   274→  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+   275→}
+   276→
+   277→/** Piecewise-linear tone curve → 256-entry LUT (null when identity). */
+   278→function buildCurveLUT(points: CurvePoint[]): Float32Array | null {
+   279→  if (!points || points.length < 2) return null;
+   280→  const pts = [...points].sort((a, b) => a.x - b.x);
+   281→  const identity =
+   282→    pts.length === 2 &&
+   283→    pts[0].x === 0 &&
+   284→    pts[0].y === 0 &&
+   285→    pts[1].x === 1 &&
+   286→    pts[1].y === 1;
+   287→  if (identity) return null;
+   288→  const lut = new Float32Array(256);
+   289→  for (let i = 0; i < 256; i++) {
+   290→    const x = i / 255;
+   291→    let k = 0;
+   292→    while (k < pts.length - 2 && x > pts[k + 1].x) k++;
+   293→    const p0 = pts[k];
+   294→    const p1 = pts[Math.min(k + 1, pts.length - 1)];
+   295→    const span = p1.x - p0.x || 1;
+   296→    const f = clamp01((x - p0.x) / span);
+   297→    lut[i] = clamp01(p0.y + (p1.y - p0.y) * f);
+   298→  }
+   299→  return lut;
+   300→}
+   301→
+   302→function makeCanvas(w: number, h: number): HTMLCanvasElement {
+   303→  const c = document.createElement("canvas");
+   304→  c.width = Math.max(1, Math.round(w));
+   305→  c.height = Math.max(1, Math.round(h));
+   306→  return c;
+   307→}
+   308→
+   309→function drawCover(
+   310→  ctx: CanvasRenderingContext2D,
+   311→  img: CanvasImageSource,
+   312→  W: number,
+   313→  H: number,
+   314→  filter?: string,
+   315→  overscan = 1,
+   316→) {
+   317→  const iw = (img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width;
+   318→  const ih = (img as HTMLImageElement).naturalHeight || (img as HTMLCanvasElement).height;
+   319→  if (!iw || !ih) return;
+   320→  const s = Math.max(W / iw, H / ih) * overscan;
+   321→  const dw = iw * s;
+   322→  const dh = ih * s;
+   323→  ctx.save();
+   324→  if (filter) ctx.filter = filter;
+   325→  ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+   326→  ctx.restore();
+   327→}
+   328→
+   329→function makeNoiseTile(size: number): HTMLCanvasElement {
+   330→  const c = makeCanvas(size, size);
+   331→  const g = c.getContext("2d");
+   332→  if (!g) return c;
+   333→  const data = g.createImageData(size, size);
+   334→  for (let i = 0; i < data.data.length; i += 4) {
+   335→    const v = 90 + Math.random() * 130;
+   336→    data.data[i] = v;
+   337→    data.data[i + 1] = v;
+   338→    data.data[i + 2] = v;
+   339→    data.data[i + 3] = 255;
+   340→  }
+   341→  g.putImageData(data, 0, 0);
+   342→  return c;
+   343→}
+   344→
+   345→function makeScanTile(pitch: number): HTMLCanvasElement {
+   346→  const c = makeCanvas(2, pitch);
+   347→  const g = c.getContext("2d");
+   348→  if (g) {
+   349→    g.fillStyle = "rgba(0,0,0,0.9)";
+   350→    g.fillRect(0, 0, 2, 1);
+   351→  }
+   352→  return c;
+   353→}
+   354→
+   355→function makeHalftoneTile(cell: number): HTMLCanvasElement {
+   356→  const c = makeCanvas(cell, cell);
+   357→  const g = c.getContext("2d");
+   358→  if (g) {
+   359→    g.fillStyle = "#000";
+   360→    g.beginPath();
+   361→    g.arc(cell / 2, cell / 2, cell * 0.24, 0, Math.PI * 2);
+   362→    g.fill();
+   363→  }
+   364→  return c;
+   365→}
+   366→
+   367→function starPath(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+   368→  g.beginPath();
+   369→  for (let k = 0; k < 10; k++) {
+   370→    const rad = k % 2 === 0 ? r : r * 0.45;
+   371→    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+   372→    const x = cx + Math.cos(a) * rad;
+   373→    const y = cy + Math.sin(a) * rad;
+   374→    if (k === 0) g.moveTo(x, y);
+   375→    else g.lineTo(x, y);
+   376→  }
+   377→  g.closePath();
+   378→}
+   379→
+   380→function hexPath(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+   381→  g.beginPath();
+   382→  for (let k = 0; k < 6; k++) {
+   383→    const a = Math.PI / 6 + (k * Math.PI) / 3;
+   384→    const x = cx + Math.cos(a) * r;
+   385→    const y = cy + Math.sin(a) * r;
+   386→    if (k === 0) g.moveTo(x, y);
+   387→    else g.lineTo(x, y);
+   388→  }
+   389→  g.closePath();
+   390→}
+   391→
+   392→/* ------------------------------------------------------------------ */
+   393→/* Component                                                           */
+   394→/* ------------------------------------------------------------------ */
+   395→
+   396→export default function AsciiCanvas({ src, config, className, style }: AsciiCanvasProps) {
+   397→  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+   398→
+   399→  useEffect(() => {
+   400→    const canvasNode = canvasRef.current;
+   401→    if (!canvasNode) return;
+   402→    const ctxNode = canvasNode.getContext("2d");
+   403→    if (!ctxNode) return;
+   404→    // Non-null aliases: TS narrowing does not cross function boundaries, and
+   405→    // the render helpers below reference these everywhere.
+   406→    const canvas: HTMLCanvasElement = canvasNode;
+   407→    const ctx: CanvasRenderingContext2D = ctxNode;
+   408→
+   409→    const cfg = config;
+   410→    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+   411→    // 1.5 cap: the effect is chunky by design (14px cells); 1.5 keeps
+   412→    // full-width mobile canvases affordable while staying crisp.
+   413→    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+   414→    const staticFrame = reduced || !cfg.animated;
+   415→
+   416→    // Offscreen layers (device px, identity transforms).
+   417→    const photo = makeCanvas(2, 2);
+   418→    const adjusted = makeCanvas(2, 2);
+   419→    const fx = makeCanvas(2, 2);
+   420→    const layerA = makeCanvas(2, 2);
+   421→    const layerB = makeCanvas(2, 2);
+   422→    const bloom = makeCanvas(2, 2);
+   423→    const chroma = makeCanvas(2, 2);
+   424→    const photoCtx = photo.getContext("2d")!;
+   425→    const adjCtx = adjusted.getContext("2d")!;
+   426→    const fxCtx = fx.getContext("2d")!;
+   427→    const ACtx = layerA.getContext("2d")!;
+   428→    const BCtx = layerB.getContext("2d")!;
+   429→    const bloomCtx = bloom.getContext("2d")!;
+   430→    const chromaCtx = chroma.getContext("2d")!;
+   431→
+   432→    // Cell grid data.
+   433→    let cols = 0;
+   434→    let rows = 0;
+   435→    let lum: Float32Array = new Float32Array(0);
+   436→    let edge: Float32Array = new Float32Array(0);
+   437→    let colors: string[] = [];
+   438→    let drops: { y: number; speed: number; len: number }[] = [];
+   439→
+   440→    const curveLUT = buildCurveLUT(cfg.toneCurve);
+   441→    const charset =
+   442→      cfg.charSet === "custom" && cfg.customChars
+   443→        ? cfg.customChars
+   444→        : CHARSETS[cfg.charSet] || CHARSETS.binary;
+   445→
+   446→    // Reusable tiles (patterns cached per resize — pattern objects are cheap
+   447→    // to reuse, expensive to rebuild per frame).
+   448→    const noiseTiles = [makeNoiseTile(192), makeNoiseTile(192), makeNoiseTile(192)];
+   449→    let grainPatterns: (CanvasPattern | null)[] = [];
+   450→    let scanPattern: CanvasPattern | null = null;
+   451→    let halftonePattern: CanvasPattern | null = null;
+   452→    let scanPitch = 0;
+   453→    let halftoneCell = 0;
+   454→
+   455→    // Luminance buckets for batched arc modes (dither / dots): one fill per
+   456→    // gray level instead of one per cell.
+   457→    const BUCKETS: number[][] = Array.from({ length: 33 }, () => []);
+   458→
+   459→    // Mask image (optional reveal back to the plain photo).
+   460→    let maskImg: HTMLImageElement | null = null;
+   461→    if (cfg.mask.enabled && cfg.mask.dataUrl) {
+   462→      const m = new Image();
+   463→      m.onload = () => {
+   464→        maskImg = m;
+   465→      };
+   466→      m.src = cfg.mask.dataUrl;
+   467→    }
+   468→
+   469→    // Source photo.
+   470→    const img = new Image();
+   471→    img.crossOrigin = "anonymous";
+   472→    let ready = false;
+   473→    img.onload = () => {
+   474→      ready = true;
+   475→      rebuild();
+   476→    };
+   477→    img.src = src;
+   478→
+   479→    let W = 1;
+   480→    let H = 1;
+   481→    let raf = 0;
+   482→    let running = false;
+   483→    let inView = true;
+   484→    let last = 0;
+   485→    let t = 0;
+   486→    let frame = 0;
+   487→    let disposed = false;
+   488→
+   489→    /* ---------------- grid sampling ---------------- */
+   490→
+   491→    function sampleGrid() {
+   492→      const cs = Math.max(4, cfg.cellSize * dpr);
+   493→      cols = Math.max(1, Math.ceil(W / cs));
+   494→      rows = Math.max(1, Math.ceil(H / cs));
+   495→      const n = cols * rows;
+   496→
+   497→      const sample = makeCanvas(cols, rows);
+   498→      const sctx = sample.getContext("2d")!;
+   499→      sctx.imageSmoothingEnabled = true;
+   500→      sctx.imageSmoothingQuality = "high";
+   501→      sctx.drawImage(adjusted, 0, 0, cols, rows);
+   502→      const data = sctx.getImageData(0, 0, cols, rows).data;
+   503→
+   504→      lum = new Float32Array(n);
+   505→      edge = new Float32Array(n);
+   506→      colors = new Array<string>(n);
+   507→      for (let i = 0; i < n; i++) {
+   508→        const r = data[i * 4];
+   509→        const g = data[i * 4 + 1];
+   510→        const b = data[i * 4 + 2];
+   511→        lum[i] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+   512→        colors[i] = `rgb(${r},${g},${b})`;
+   513→      }
+   514→      // Sobel-lite edge magnitude from the luminance grid.
+   515→      for (let cy = 0; cy < rows; cy++) {
+   516→        for (let cx = 0; cx < cols; cx++) {
+   517→          const i = cy * cols + cx;
+   518→          const l = lum[i];
+   519→          const lr = lum[cy * cols + Math.min(cx + 1, cols - 1)];
+   520→          const ld = lum[Math.min(cy + 1, rows - 1) * cols + cx];
+   521→          const gx = l - lr;
+   522→          const gy = l - ld;
+   523→          edge[i] = Math.min(1, Math.sqrt(gx * gx + gy * gy) * 3.4);
+   524→        }
+   525→      }
+   526→      // Matrix mode: one rain drop per column.
+   527→      drops = Array.from({ length: cols }, () => ({
+   528→        y: Math.random() * rows * 1.5,
+   529→        speed: 3.5 + Math.random() * 7,
+   530→        len: 8 + Math.random() * 14,
+   531→      }));
+   532→    }
+   533→
+   534→    function rebuild() {
+   535→      if (!ready || disposed) return;
+   536→      const rect = canvas.getBoundingClientRect();
+   537→      W = Math.max(1, Math.round(rect.width * dpr));
+   538→      H = Math.max(1, Math.round(rect.height * dpr));
+   539→      canvas.width = W;
+   540→      canvas.height = H;
+   541→
+   542→      photo.width = W;
+   543→      photo.height = H;
+   544→      adjusted.width = W;
+   545→      adjusted.height = H;
+   546→      fx.width = W;
+   547→      fx.height = H;
+   548→      layerA.width = W;
+   549→      layerA.height = H;
+   550→      layerB.width = W;
+   551→      layerB.height = H;
+   552→      // Bloom renders at half resolution — a soft glow loses nothing.
+   553→      bloom.width = Math.max(1, Math.round(W / 2));
+   554→      bloom.height = Math.max(1, Math.round(H / 2));
+   555→      chroma.width = bloom.width;
+   556→      chroma.height = bloom.height;
+   557→
+   558→      drawCover(photoCtx, img, W, H);
+   559→
+   560→      // Pre-apply the whole-canvas color adjustments to the photo ONCE per
+   561→      // resize. The per-frame pipeline reuses this adjusted copy (cell colors
+   562→      // are sampled from it and the background draws it directly), which is
+   563→      // pixel-identical to a whole-canvas filter pass every frame at a
+   564→      // fraction of the cost.
+   565→      const adjFilters: string[] = [];
+   566→      if (cfg.brightness !== 0) adjFilters.push(`brightness(${1 + cfg.brightness / 100})`);
+   567→      if (cfg.contrast !== 100) adjFilters.push(`contrast(${cfg.contrast / 100})`);
+   568→      if (cfg.saturation !== 100) adjFilters.push(`saturate(${cfg.saturation / 100})`);
+   569→      if (cfg.grayscale !== 0) adjFilters.push(`grayscale(${cfg.grayscale / 100})`);
+   570→      adjCtx.save();
+   571→      adjCtx.clearRect(0, 0, W, H);
+   572→      if (adjFilters.length) adjCtx.filter = adjFilters.join(" ");
+   573→      adjCtx.drawImage(photo, 0, 0);
+   574→      adjCtx.filter = "none";
+   575→      adjCtx.restore();
+   576→
+   577→      const pitch = Math.max(3, Math.round(3 * dpr));
+   578→      if (pitch !== scanPitch) {
+   579→        scanPitch = pitch;
+   580→        scanPattern = ctx.createPattern(makeScanTile(pitch), "repeat");
+   581→      }
+   582→      const hcell = Math.max(6, Math.round(8 * dpr));
+   583→      if (hcell !== halftoneCell) {
+   584→        halftoneCell = hcell;
+   585→        halftonePattern = ctx.createPattern(makeHalftoneTile(hcell), "repeat");
+   586→      }
+   587→      grainPatterns = noiseTiles.map((tile) => ctx.createPattern(tile, "repeat"));
+   588→
+   589→      sampleGrid();
+   590→      render(0);
+   591→    }
+   592→
+   593→    /* ---------------- animation modulation ---------------- */
+   594→
+   595→    const speedFactor = cfg.animSpeed.enabled ? Math.max(0.05, cfg.animSpeed.intensity / 100) : 1;
+   596→    const amp = cfg.animIntensity.enabled ? cfg.animIntensity.intensity / 100 : 0;
+   597→
+   598→    function applyAnim(L: number, cx: number, cy: number, i: number, tt: number): number {
+   599→      switch (cfg.animStyle) {
+   600→        case "wave":
+   601→          return clamp01(L + amp * 0.32 * Math.sin(cx * 0.5 + cy * 0.33 + tt * 5.2));
+   602→        case "pulse":
+   603→          return clamp01(L * (1 + amp * 0.4 * Math.sin(tt * 3.6)) + amp * 0.1 * Math.sin(tt * 3.6));
+   604→        case "shimmer": {
+   605→          const n = hash2(i, Math.floor(tt * 7) + 41);
+   606→          return n > 0.72 ? clamp01(L + amp * 0.55 * ((n - 0.72) / 0.28)) : L;
+   607→        }
+   608→        case "ripple": {
+   609→          const dx = cx - cols / 2;
+   610→          const dy = cy - rows / 2;
+   611→          return clamp01(L + amp * 0.35 * Math.sin(Math.sqrt(dx * dx + dy * dy) * 0.55 - tt * 6));
+   612→        }
+   613→        case "flicker": {
+   614→          const n = hash2(i, Math.floor(tt * 11) + 7);
+   615→          if (n < amp * 0.3) return L * 0.12;
+   616→          if (n > 1 - amp * 0.12) return clamp01(L + 0.4);
+   617→          return L * (1 - amp * 0.22 * hash2(i, Math.floor(tt * 11) + 91));
+   618→        }
+   619→      }
+   620→    }
+   621→
+   622→    /* ---------------- per-cell primitives ---------------- */
+   623→
+   624→    function drawCell(
+   625→      cx: number,
+   626→      cy: number,
+   627→      i: number,
+   628→      L: number,
+   629→      tt: number,
+   630→    ) {
+   631→      const s = Math.max(4, cfg.cellSize * dpr);
+   632→      const px = cx * s;
+   633→      const py = cy * s;
+   634→      const mx = px + s / 2;
+   635→      const my = py + s / 2;
+   636→      const gray = GRAY_COLORS[Math.min(32, Math.max(0, Math.round(L * 32)))];
+   637→      const color = FILL_MODES.has(cfg.renderMode) ? colors[i] : gray;
+   638→      const g = fxCtx;
+   639→
+   640→      switch (cfg.renderMode) {
+   641→        case "characters": {
+   642→          const idx = Math.min(charset.length - 1, Math.floor(L * charset.length));
+   643→          const fs = Math.max(6, s * (0.42 + 0.72 * L));
+   644→          const q = Math.round(fs / 2) * 2;
+   645→          if (q !== lastFont) {
+   646→            lastFont = q;
+   647→            g.font = `${q}px monospace`;
+   648→          }
+   649→          g.globalAlpha = 0.3 + 0.7 * L;
+   650→          g.fillStyle = color;
+   651→          g.fillText(charset[idx], mx, my);
+   652→          g.globalAlpha = 1;
+   653→          break;
+   654→        }
+   655→        case "dither": {
+   656→          const r = s * 0.52 * L;
+   657→          if (r < 0.5) break;
+   658→          g.fillStyle = color;
+   659→          g.beginPath();
+   660→          g.arc(mx, my, r, 0, Math.PI * 2);
+   661→          g.fill();
+   662→          break;
+   663→        }
+   664→        case "mosaic": {
+   665→          const inset = s > 8 ? 1 : 0;
+   666→          g.fillStyle = color;
+   667→          g.fillRect(px + inset, py + inset, s - inset * 2, s - inset * 2);
+   668→          break;
+   669→        }
+   670→        case "pixel": {
+   671→          g.fillStyle = color;
+   672→          g.fillRect(px, py, s, s);
+   673→          break;
+   674→        }
+   675→        case "dots": {
+   676→          const r = s * 0.55 * L;
+   677→          if (r < 0.5) break;
+   678→          g.fillStyle = color;
+   679→          g.beginPath();
+   680→          g.arc(mx, my, r, 0, Math.PI * 2);
+   681→          g.fill();
+   682→          break;
+   683→        }
+   684→        case "cross": {
+   685→          const arm = s * 0.5 * Math.max(0.12, L);
+   686→          if (arm < 1) break;
+   687→          g.strokeStyle = color;
+   688→          g.lineWidth = Math.max(1, s * 0.12);
+   689→          g.beginPath();
+   690→          g.moveTo(mx - arm, my);
+   691→          g.lineTo(mx + arm, my);
+   692→          g.moveTo(mx, my - arm);
+   693→          g.lineTo(mx, my + arm);
+   694→          g.stroke();
+   695→          break;
+   696→        }
+   697→        case "diamond": {
+   698→          const r = s * 0.58 * L;
+   699→          if (r < 0.8) break;
+   700→          g.fillStyle = color;
+   701→          g.beginPath();
+   702→          g.moveTo(mx, my - r);
+   703→          g.lineTo(mx + r, my);
+   704→          g.lineTo(mx, my + r);
+   705→          g.lineTo(mx - r, my);
+   706→          g.closePath();
+   707→          g.fill();
+   708→          break;
+   709→        }
+   710→        case "voxel": {
+   711→          g.fillStyle = color;
+   712→          g.fillRect(px, py, s, s);
+   713→          g.fillStyle = `rgba(255,255,255,${0.1 + 0.25 * L})`;
+   714→          g.fillRect(px, py, s, s * 0.26);
+   715→          g.fillStyle = "rgba(0,0,0,0.32)";
+   716→          g.fillRect(px, py + s * 0.74, s, s * 0.26);
+   717→          break;
+   718→        }
+   719→        case "lego": {
+   720→          g.fillStyle = color;
+   721→          g.fillRect(px, py, s, s);
+   722→          g.fillStyle = "rgba(0,0,0,0.28)";
+   723→          g.fillRect(px, py, s, s);
+   724→          g.fillStyle = `rgba(255,255,255,${0.15 + 0.2 * L})`;
+   725→          g.beginPath();
+   726→          g.arc(mx, my, s * 0.26, 0, Math.PI * 2);
+   727→          g.fill();
+   728→          break;
+   729→        }
+   730→        case "mixed": {
+   731→          const kind = Math.floor(hash2(i, 3) * 4);
+   732→          g.fillStyle = color;
+   733→          if (kind === 0) {
+   734→            const r = s * 0.5 * L;
+   735→            if (r > 0.5) {
+   736→              g.beginPath();
+   737→              g.arc(mx, my, r, 0, Math.PI * 2);
+   738→              g.fill();
+   739→            }
+   740→          } else if (kind === 1) {
+   741→            const e = s * L;
+   742→            g.fillRect(px + (s - e) / 2, py + (s - e) / 2, e, e);
+   743→          } else if (kind === 2) {
+   744→            const r = s * 0.55 * L;
+   745→            if (r > 0.8) {
+   746→              g.beginPath();
+   747→              g.moveTo(mx, my - r);
+   748→              g.lineTo(mx + r, my + r * 0.8);
+   749→              g.lineTo(mx - r, my + r * 0.8);
+   750→              g.closePath();
+   751→              g.fill();
+   752→            }
+   753→          } else {
+   754→            const th = Math.max(1, s * L);
+   755→            g.fillRect(px, my - th / 2, s, th);
+   756→          }
+   757→          break;
+   758→        }
+   759→        case "lines": {
+   760→          const th = Math.max(1, s * L);
+   761→          g.fillStyle = color;
+   762→          g.fillRect(px, my - th / 2, s, th);
+   763→          break;
+   764→        }
+   765→        case "diagonal": {
+   766→          g.strokeStyle = color;
+   767→          g.lineWidth = Math.max(1, s * 0.14 * (0.35 + L));
+   768→          g.beginPath();
+   769→          if ((cx + cy) % 2 === 0) {
+   770→            g.moveTo(px, py + s);
+   771→            g.lineTo(px + s, py);
+   772→          } else {
+   773→            g.moveTo(px, py);
+   774→            g.lineTo(px + s, py + s);
+   775→          }
+   776→          g.stroke();
+   777→          break;
+   778→        }
+   779→        case "braille": {
+   780→          g.fillStyle = color;
+   781→          const r = Math.max(0.7, s * 0.1);
+   782→          for (let k = 0; k < 8; k++) {
+   783→            const subX = px + s * (k % 2 === 0 ? 0.32 : 0.68);
+   784→            const subY = py + s * (0.14 + 0.24 * Math.floor(k / 2));
+   785→            const thr = ((k + 0.5) / 8) * (0.85 + 0.3 * hash2(i, 60 + k));
+   786→            if (L > thr) {
+   787→              g.beginPath();
+   788→              g.arc(subX, subY, r, 0, Math.PI * 2);
+   789→              g.fill();
+   790→            }
+   791→          }
+   792→          break;
+   793→        }
+   794→        case "disco": {
+   795→          const hue = Math.floor(hash2(i, Math.floor(tt * 3) + 9) * 360);
+   796→          const r = s * 0.5 * L;
+   797→          if (r < 0.5) break;
+   798→          g.fillStyle = `hsl(${hue}, 90%, 60%)`;
+   799→          g.beginPath();
+   800→          g.arc(mx, my, r, 0, Math.PI * 2);
+   801→          g.fill();
+   802→          break;
+   803→        }
+   804→        case "hexdump": {
+   805→          const ch = HEX_GLYPHS[Math.floor(hash2(i, Math.floor(tt * 1.5) + 5) * 16)];
+   806→          const fs = Math.max(6, s * 0.58);
+   807→          const q = Math.round(fs / 2) * 2;
+   808→          if (q !== lastFont) {
+   809→            lastFont = q;
+   810→            g.font = `${q}px monospace`;
+   811→          }
+   812→          g.globalAlpha = 0.25 + 0.75 * L;
+   813→          g.fillStyle = color;
+   814→          g.fillText(ch, mx, my);
+   815→          g.globalAlpha = 1;
+   816→          break;
+   817→        }
+   818→        case "rings": {
+   819→          const n = 1 + Math.round(L * 3);
+   820→          g.strokeStyle = color;
+   821→          g.lineWidth = Math.max(1, s * 0.09);
+   822→          for (let k = 0; k < n; k++) {
+   823→            const r = s * (0.14 + 0.13 * k) * (0.6 + 0.6 * L);
+   824→            g.beginPath();
+   825→            g.arc(mx, my, r, 0, Math.PI * 2);
+   826→            g.stroke();
+   827→          }
+   828→          break;
+   829→        }
+   830→        case "hearts": {
+   831→          const r = s * 0.62 * L;
+   832→          if (r < 1) break;
+   833→          g.fillStyle = color;
+   834→          g.beginPath();
+   835→          g.moveTo(mx, my + r * 0.9);
+   836→          g.bezierCurveTo(mx - r * 1.35, my - r * 0.1, mx - r * 0.72, my - r * 1.15, mx, my - r * 0.38);
+   837→          g.bezierCurveTo(mx + r * 0.72, my - r * 1.15, mx + r * 1.35, my - r * 0.1, mx, my + r * 0.9);
+   838→          g.closePath();
+   839→          g.fill();
+   840→          break;
+   841→        }
+   842→        case "stars": {
+   843→          const r = s * 0.58 * L;
+   844→          if (r < 1) break;
+   845→          g.fillStyle = color;
+   846→          starPath(g, mx, my, r);
+   847→          g.fill();
+   848→          break;
+   849→        }
+   850→        case "hexagons": {
+   851→          const ox = cy % 2 === 1 ? s * 0.5 : 0;
+   852→          const r = s * (0.26 + 0.3 * L);
+   853→          g.beginPath();
+   854→          hexPath(g, mx + ox, my, r);
+   855→          if (L > 0.55) {
+   856→            g.fillStyle = color;
+   857→            g.fill();
+   858→          } else {
+   859→            g.strokeStyle = color;
+   860→            g.lineWidth = Math.max(1, s * 0.07);
+   861→            g.stroke();
+   862→          }
+   863→          break;
+   864→        }
+   865→        case "triangles": {
+   866→          const j1 = (hash2(i, 1) - 0.5) * s * 0.35;
+   867→          const j2 = (hash2(i, 2) - 0.5) * s * 0.35;
+   868→          const j3 = (hash2(i, 3) - 0.5) * s * 0.35;
+   869→          g.fillStyle = color;
+   870→          g.beginPath();
+   871→          if ((cx + cy) % 2 === 0) {
+   872→            g.moveTo(px, py + s + j1);
+   873→            g.lineTo(px + s, py + s + j2);
+   874→            g.lineTo(mx + j3, py);
+   875→          } else {
+   876→            g.moveTo(px, py + j1);
+   877→            g.lineTo(px + s, py + j2);
+   878→            g.lineTo(mx + j3, py + s);
+   879→          }
+   880→          g.closePath();
+   881→          g.fill();
+   882→          break;
+   883→        }
+   884→        case "bubbles": {
+   885→          const r = s * 0.52 * L;
+   886→          if (r < 0.8) break;
+   887→          g.strokeStyle = color;
+   888→          g.lineWidth = Math.max(1, s * 0.06);
+   889→          g.beginPath();
+   890→          g.arc(mx, my, r, 0, Math.PI * 2);
+   891→          g.stroke();
+   892→          g.fillStyle = "rgba(255,255,255,0.35)";
+   893→          g.beginPath();
+   894→          g.arc(mx - r * 0.35, my - r * 0.35, r * 0.22, 0, Math.PI * 2);
+   895→          g.fill();
+   896→          break;
+   897→        }
+   898→        case "hatch": {
+   899→          const strokes = 1 + Math.round(L * 3);
+   900→          g.strokeStyle = color;
+   901→          g.lineWidth = Math.max(1, s * 0.06);
+   902→          for (let k = 0; k < strokes; k++) {
+   903→            const o = s * 0.1 + s * 0.22 * k;
+   904→            g.beginPath();
+   905→            g.moveTo(px + o, py + s);
+   906→            g.lineTo(px + s, py + o);
+   907→            g.stroke();
+   908→            g.beginPath();
+   909→            g.moveTo(px + o, py);
+   910→            g.lineTo(px + s, py + s - o);
+   911→            g.stroke();
+   912→          }
+   913→          break;
+   914→        }
+   915→        case "contour": {
+   916→          const levels = 4;
+   917→          const band = Math.min(levels - 1, Math.floor(L * levels));
+   918→          g.strokeStyle = color;
+   919→          g.lineWidth = Math.max(1, s * 0.07);
+   920→          for (let k = 0; k <= band; k++) {
+   921→            const r = s * (0.14 + 0.12 * k);
+   922→            const wob = (hash2(i, k) - 0.5) * s * 0.1;
+   923→            g.beginPath();
+   924→            g.ellipse(mx + wob, my, r * 1.25, r, hash2(i, k + 20) * Math.PI, 0, Math.PI * 2);
+   925→            g.stroke();
+   926→          }
+   927→          break;
+   928→        }
+   929→        case "halfblocks": {
+   930→          const lL = Math.min(1, L * 2);
+   931→          const rL = Math.max(0, Math.min(1, L * 2 - 1));
+   932→          g.fillStyle = color;
+   933→          g.globalAlpha = 0.12 + 0.88 * lL;
+   934→          g.fillRect(px, py, s / 2, s);
+   935→          g.globalAlpha = 0.12 + 0.88 * rL;
+   936→          g.fillRect(px + s / 2, py, s / 2, s);
+   937→          g.globalAlpha = 1;
+   938→          break;
+   939→        }
+   940→      }
+   941→    }
+   942→
+   943→    let lastFont = -1;
+   944→
+   945→    /* ---------------- matrix code rain ---------------- */
+   946→
+   947→    function drawMatrix(dt: number) {
+   948→      const s = Math.max(4, cfg.cellSize * dpr);
+   949→      const g = fxCtx;
+   950→      const fs = Math.max(8, s * 0.82);
+   951→      g.font = `${Math.round(fs)}px monospace`;
+   952→      g.textAlign = "center";
+   953→      g.textBaseline = "middle";
+   954→      const advance = dt * (staticFrame ? 0 : 1);
+   955→      for (let c = 0; c < cols; c++) {
+   956→        const d = drops[c];
+   957→        if (!staticFrame) {
+   958→          d.y += d.speed * advance;
+   959→          if (d.y - d.len > rows) {
+   960→            d.y = -Math.random() * rows * 0.3;
+   961→            d.speed = 3.5 + Math.random() * 7;
+   962→            d.len = 8 + Math.random() * 14;
+   963→          }
+   964→        }
+   965→        const head = Math.floor(d.y);
+   966→        for (let k = 0; k < Math.round(d.len); k++) {
+   967→          const row = head - k;
+   968→          if (row < 0 || row >= rows) continue;
+   969→          const glyphIdx = Math.floor(hash2(c * 73 + row * 131, Math.floor(t * 2.5) + k) * MATRIX_GLYPHS.length);
+   970→          const ch = MATRIX_GLYPHS[glyphIdx];
+   971→          const alpha = k === 0 ? 1 : (1 - k / d.len) * 0.75;
+   972→          g.fillStyle = k === 0 ? "#eafff0" : cfg.tint;
+   973→          g.globalAlpha = alpha;
+   974→          g.fillText(ch, c * s + s / 2, row * s + s / 2);
+   975→        }
+   976→      }
+   977→      g.globalAlpha = 1;
+   978→    }
+   979→
+   980→    /* ---------------- post effects ---------------- */
+   981→
+   982→    function copyThroughFilter(filter: string) {
+   983→      ACtx.save();
+   984→      ACtx.clearRect(0, 0, W, H);
+   985→      ACtx.filter = filter;
+   986→      ACtx.drawImage(canvas, 0, 0);
+   987→      ACtx.filter = "none";
+   988→      ACtx.restore();
+   989→      ctx.clearRect(0, 0, W, H);
+   990→      ctx.drawImage(layerA, 0, 0);
+   991→    }
+   992→
+   993→    function applyFocusBlur(kind: "tilt" | "lens" | "progressive" | "zoom") {
+   994→      const amount = Math.max(0, cfg.blurAmount) * dpr;
+   995→      if (amount <= 0.5) return;
+   996→      // Sharp snapshot FIRST (the visible canvas gets cleared below).
+   997→      BCtx.save();
+   998→      BCtx.clearRect(0, 0, W, H);
+   999→      BCtx.drawImage(canvas, 0, 0);
+  1000→      BCtx.restore();
+  1001→      // Blurred copy.
+  1002→      ACtx.save();
+  1003→      ACtx.clearRect(0, 0, W, H);
+  1004→      ACtx.filter = `blur(${amount}px)`;
+  1005→      ACtx.drawImage(canvas, 0, 0);
+  1006→      ACtx.filter = "none";
+  1007→      ACtx.restore();
+  1008→      // Mask the blurred copy in place: opaque where blurred, transparent
+  1009→      // where sharp (destination-in keeps only the gradient's alpha).
+  1010→      ACtx.save();
+  1011→      ACtx.globalCompositeOperation = "destination-in";
+  1012→      let grad: CanvasGradient;
+  1013→      if (kind === "tilt") {
+  1014→        grad = BCtx.createLinearGradient(0, 0, 0, H);
+  1015→        const p = cfg.tiltPosition / 100;
+  1016→        const fe = Math.max(0.02, cfg.tiltFeather / 100);
+  1017→        grad.addColorStop(0, "rgba(255,255,255,1)");
+  1018→        grad.addColorStop(Math.max(0, p - fe), "rgba(255,255,255,1)");
+  1019→        grad.addColorStop(p, "rgba(255,255,255,0)");
+  1020→        grad.addColorStop(Math.min(1, p + fe), "rgba(255,255,255,1)");
+  1021→        grad.addColorStop(1, "rgba(255,255,255,1)");
+  1022→      } else if (kind === "progressive") {
+  1023→        grad = BCtx.createLinearGradient(0, 0, W, 0);
+  1024→        const p = cfg.progressivePosition / 100;
+  1025→        const a = cfg.progressiveReverse ? 1 - p : p;
+  1026→        grad.addColorStop(0, `rgba(255,255,255,${cfg.progressiveReverse ? 1 : 0})`);
+  1027→        grad.addColorStop(a, `rgba(255,255,255,${cfg.progressiveReverse ? 1 : 0})`);
+  1028→        grad.addColorStop(Math.min(1, a + 0.25), `rgba(255,255,255,${cfg.progressiveReverse ? 0 : 1})`);
+  1029→        grad.addColorStop(1, `rgba(255,255,255,${cfg.progressiveReverse ? 0 : 1})`);
+  1030→      } else {
+  1031→        // lens / zoom: sharp disc around the focus center.
+  1032→        grad = BCtx.createRadialGradient(
+  1033→          (cfg.blurCenterX / 100) * W,
+  1034→          (cfg.blurCenterY / 100) * H,
+  1035→          (cfg.lensFocus / 100) * Math.max(W, H) * 0.5,
+  1036→          (cfg.blurCenterX / 100) * W,
+  1037→          (cfg.blurCenterY / 100) * H,
+  1038→          (cfg.lensFocus / 100) * Math.max(W, H) * 0.75 + 1,
+  1039→        );
+  1040→        grad.addColorStop(0, "rgba(255,255,255,0)");
+  1041→        grad.addColorStop(1, "rgba(255,255,255,1)");
+  1042→      }
+  1043→      ACtx.fillStyle = grad;
+  1044→      ACtx.fillRect(0, 0, W, H);
+  1045→      ACtx.restore();
+  1046→      // Sharp base, then masked blur on top.
+  1047→      ctx.clearRect(0, 0, W, H);
+  1048→      ctx.drawImage(layerB, 0, 0);
+  1049→      ctx.drawImage(layerA, 0, 0);
+  1050→    }
+  1051→
+  1052→    function postFX() {
+  1053→      const p = cfg.pfx;
+  1054→
+  1055→      if (p.scanLines?.enabled && scanPattern) {
+  1056→        ctx.save();
+  1057→        ctx.globalAlpha = (p.scanLines.intensity / 100) * 0.6;
+  1058→        ctx.fillStyle = scanPattern;
+  1059→        ctx.fillRect(0, 0, W, H);
+  1060→        ctx.restore();
+  1061→      }
+  1062→
+  1063→      if (p.vignette?.enabled) {
+  1064→        const g = ctx.createRadialGradient(
+  1065→          W / 2,
+  1066→          H / 2,
+  1067→          Math.min(W, H) * 0.32,
+  1068→          W / 2,
+  1069→          H / 2,
+  1070→          Math.hypot(W, H) * 0.55,
+  1071→        );
+  1072→        g.addColorStop(0, "rgba(0,0,0,0)");
+  1073→        g.addColorStop(1, `rgba(0,0,0,${(p.vignette.intensity / 100) * 0.9})`);
+  1074→        ctx.save();
+  1075→        ctx.fillStyle = g;
+  1076→        ctx.fillRect(0, 0, W, H);
+  1077→        ctx.restore();
+  1078→      }
+  1079→
+  1080→      if (p.bloom?.enabled) {
+  1081→        const bw = bloom.width;
+  1082→        const bh = bloom.height;
+  1083→        bloomCtx.save();
+  1084→        bloomCtx.clearRect(0, 0, bw, bh);
+  1085→        bloomCtx.filter = `blur(${2.5 * dpr}px) brightness(1.3) saturate(1.15)`;
+  1086→        bloomCtx.drawImage(canvas, 0, 0, bw, bh);
+  1087→        bloomCtx.filter = "none";
+  1088→        bloomCtx.restore();
+  1089→        ctx.save();
+  1090→        ctx.globalCompositeOperation = "lighter";
+  1091→        ctx.globalAlpha = (p.bloom.intensity / 100) * 0.55;
+  1092→        ctx.drawImage(bloom, 0, 0, W, H);
+  1093→        ctx.restore();
+  1094→      }
+  1095→
+  1096→      if (p.chromatic?.enabled) {
+  1097→        const dx = (0.5 + (p.chromatic.intensity / 100) * 2.5) * dpr;
+  1098→        const fringe = (p.chromatic.intensity / 100) * 0.5;
+  1099→        // Cheap RGB split: add a red-only copy shifted one way and a
+  1100→        // blue-only copy shifted the other. Edges pick up colored fringes;
+  1101→        // the green channel stays in the base image. The channel isolation
+  1102→        // runs at half resolution — fringes are soft by nature.
+  1103→        const bw = chroma.width;
+  1104→        const bh = chroma.height;
+  1105→        const chans = [
+  1106→          ["#ff0000", -dx],
+  1107→          ["#0000ff", dx],
+  1108→        ] as const;
+  1109→        for (const [col, off] of chans) {
+  1110→          chromaCtx.save();
+  1111→          chromaCtx.clearRect(0, 0, bw, bh);
+  1112→          chromaCtx.drawImage(canvas, 0, 0, bw, bh);
+  1113→          chromaCtx.globalCompositeOperation = "multiply";
+  1114→          chromaCtx.fillStyle = col;
+  1115→          chromaCtx.fillRect(0, 0, bw, bh);
+  1116→          chromaCtx.restore();
+  1117→          ctx.save();
+  1118→          ctx.globalCompositeOperation = "lighter";
+  1119→          ctx.globalAlpha = fringe;
+  1120→          ctx.drawImage(chroma, off, 0, W, H);
+  1121→          ctx.restore();
+  1122→        }
+  1123→      }
+  1124→
+  1125→      if (p.filmGrain?.enabled) {
+  1126→        const pat = grainPatterns[frame % grainPatterns.length];
+  1127→        if (pat) {
+  1128→          ctx.save();
+  1129→          ctx.globalCompositeOperation = "overlay";
+  1130→          ctx.globalAlpha = (p.filmGrain.intensity / 100) * 0.45;
+  1131→          ctx.fillStyle = pat;
+  1132→          ctx.fillRect(0, 0, W, H);
+  1133→          ctx.restore();
+  1134→        }
+  1135→      }
+  1136→
+  1137→      if (p.glitch?.enabled && !staticFrame) {
+  1138→        const inten = p.glitch.intensity / 100;
+  1139→        if (Math.random() < inten * 0.65) {
+  1140→          const bands = 1 + Math.floor(Math.random() * 3);
+  1141→          for (let k = 0; k < bands; k++) {
+  1142→            const bh = (4 + Math.random() * 26) * dpr;
+  1143→            const by = Math.random() * Math.max(1, H - bh);
+  1144→            const dxg =
+  1145→              (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * (6 + inten * 18)) * dpr;
+  1146→            ctx.drawImage(canvas, 0, by, W, bh, dxg, by, W, bh);
+  1147→          }
+  1148→        }
+  1149→      }
+  1150→
+  1151→      if (p.halftone?.enabled && halftonePattern) {
+  1152→        ctx.save();
+  1153→        ctx.globalCompositeOperation = "multiply";
+  1154→        ctx.globalAlpha = (p.halftone.intensity / 100) * 0.55;
+  1155→        ctx.fillStyle = halftonePattern;
+  1156→        ctx.fillRect(0, 0, W, H);
+  1157→        ctx.restore();
+  1158→      }
+  1159→
+  1160→      if (p.pixelate?.enabled) {
+  1161→        const n = Math.max(2, Math.round(2 + (p.pixelate.intensity / 100) * 10)) * dpr;
+  1162→        const sw = Math.max(1, Math.round(W / n));
+  1163→        const sh = Math.max(1, Math.round(H / n));
+  1164→        const snap = makeCanvas(sw, sh);
+  1165→        const sctx = snap.getContext("2d")!;
+  1166→        sctx.imageSmoothingEnabled = true;
+  1167→        sctx.drawImage(canvas, 0, 0, sw, sh);
+  1168→        ctx.save();
+  1169→        ctx.imageSmoothingEnabled = false;
+  1170→        ctx.drawImage(snap, 0, 0, W, H);
+  1171→        ctx.imageSmoothingEnabled = true;
+  1172→        ctx.restore();
+  1173→      }
+  1174→
+  1175→      if (p.filmDust?.enabled && !staticFrame) {
+  1176→        const n = Math.round(p.filmDust.intensity * 0.4);
+  1177→        for (let k = 0; k < n; k++) {
+  1178→          const x = Math.random() * W;
+  1179→          const y = Math.random() * H;
+  1180→          const sz = (1 + Math.random() * 2) * dpr;
+  1181→          ctx.fillStyle =
+  1182→            Math.random() < 0.7 ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)";
+  1183→          ctx.fillRect(x, y, sz, sz);
+  1184→        }
+  1185→      }
+  1186→    }
+  1187→
+  1188→    /* ---------------- master render ---------------- */
+  1189→
+  1190→    function render(dt: number) {
+  1191→      if (!ready) return;
+  1192→      frame++;
+  1193→
+  1194→      // 1. Background layer.
+  1195→      ctx.clearRect(0, 0, W, H);
+  1196→      if (cfg.bgMode === "solid") {
+  1197→        ctx.fillStyle = "#000";
+  1198→        ctx.fillRect(0, 0, W, H);
+  1199→      } else if (cfg.bgMode === "photo" || cfg.bgMode === "blur") {
+  1200→        const blurPx = cfg.bgMode === "blur" ? Math.max(0, cfg.bgBlur) * dpr : 0;
+  1201→        ctx.save();
+  1202→        ctx.globalAlpha = clamp01(cfg.bgOpacity / 100);
+  1203→        drawCover(
+  1204→          ctx,
+  1205→          adjusted,
+  1206→          W,
+  1207→          H,
+  1208→          blurPx > 0.5 ? `blur(${blurPx}px)` : undefined,
+  1209→          blurPx > 0.5 ? 1.12 : 1,
+  1210→        );
+  1211→        ctx.restore();
+  1212→      }
+  1213→
+  1214→      // 2-3. Cell primitives (or matrix rain) on the fx layer.
+  1215→      fxCtx.clearRect(0, 0, W, H);
+  1216→      fxCtx.textAlign = "center";
+  1217→      fxCtx.textBaseline = "middle";
+  1218→      lastFont = -1;
+  1219→
+  1220→      if (cfg.renderMode === "matrix") {
+  1221→        drawMatrix(dt);
+  1222→      } else {
+  1223→        const s = Math.max(4, cfg.cellSize * dpr);
+  1224→        const reps =
+  1225→          cfg.density > 0 ? Math.min(4, 1 + Math.round(cfg.density / 25)) : 1;
+  1226→        const cov = clamp01(cfg.coverage / 100);
+  1227→        // Arc modes batch cells into luminance buckets — one fill per gray
+  1228→        // level instead of thousands of individual fills.
+  1229→        const arcBatch =
+  1230→          reps === 1 && (cfg.renderMode === "dither" || cfg.renderMode === "dots");
+  1231→        const rf = cfg.renderMode === "dither" ? 0.52 : 0.55;
+  1232→        if (arcBatch) {
+  1233→          for (let b = 0; b < BUCKETS.length; b++) BUCKETS[b].length = 0;
+  1234→        }
+  1235→        for (let cy = 0; cy < rows; cy++) {
+  1236→          for (let cx = 0; cx < cols; cx++) {
+  1237→            const i = cy * cols + cx;
+  1238→            if (hash2(i, 1013) > cov) continue;
+  1239→            let L = lum[i];
+  1240→            if (curveLUT) L = curveLUT[(L * 255) | 0];
+  1241→            if (cfg.invert) L = 1 - L;
+  1242→            if (cfg.edgeEmphasis > 0) {
+  1243→              L = clamp01(L + (L - 0.5) * edge[i] * (cfg.edgeEmphasis / 100) * 1.6);
+  1244→            }
+  1245→            if (!staticFrame && amp > 0) L = applyAnim(L, cx, cy, i, t);
+  1246→            if (cfg.renderMode === "dither") {
+  1247→              L = clamp01(L + (BAYER[(cy & 7) * 8 + (cx & 7)] - 0.5) * 0.4);
+  1248→            }
+  1249→            if (arcBatch) {
+  1250→              const b = Math.min(32, Math.max(0, Math.round(L * 32)));
+  1251→              if (s * rf * (b / 32) >= 0.5) BUCKETS[b].push(i);
+  1252→            } else if (reps === 1) {
+  1253→              drawCell(cx, cy, i, L, t);
+  1254→            } else {
+  1255→              for (let r = 0; r < reps; r++) {
+  1256→                const jx = (hash2(i, 500 + r * 17) - 0.5) * s * 0.5;
+  1257→                const jy = (hash2(i, 700 + r * 17) - 0.5) * s * 0.5;
+  1258→                fxCtx.save();
+  1259→                fxCtx.translate(jx, jy);
+  1260→                drawCell(cx, cy, i, clamp01(L + r * 0.1), t);
+  1261→                fxCtx.restore();
+  1262→              }
+  1263→            }
+  1264→          }
+  1265→        }
+  1266→        if (arcBatch) {
+  1267→          for (let b = 0; b < BUCKETS.length; b++) {
+  1268→            const list = BUCKETS[b];
+  1269→            if (!list.length) continue;
+  1270→            const r = s * rf * (b / 32);
+  1271→            fxCtx.fillStyle = GRAY_COLORS[b];
+  1272→            fxCtx.beginPath();
+  1273→            for (let k = 0; k < list.length; k++) {
+  1274→              const idx = list[k];
+  1275→              const cx = idx % cols;
+  1276→              const cy = (idx - cx) / cols;
+  1277→              const mx = cx * s + s / 2;
+  1278→              const my = cy * s + s / 2;
+  1279→              fxCtx.moveTo(mx + r, my);
+  1280→              fxCtx.arc(mx, my, r, 0, Math.PI * 2);
+  1281→            }
+  1282→            fxCtx.fill();
+  1283→          }
+  1284→        }
+  1285→      }
+  1286→
+  1287→      // Compose the effect layer over the background.
+  1288→      ctx.save();
+  1289→      ctx.globalCompositeOperation = cfg.styleBlend;
+  1290→      ctx.drawImage(fx, 0, 0);
+  1291→      ctx.restore();
+  1292→
+  1293→      // 4. Tint pass. Color adjustments were already baked into the photo
+  1294→      // and cell colors at sample time (see rebuild).
+  1295→
+  1296→      if (cfg.tintOpacity > 0) {
+  1297→        ctx.save();
+  1298→        ctx.globalCompositeOperation = cfg.overlayBlend;
+  1299→        ctx.globalAlpha = clamp01(cfg.tintOpacity / 100);
+  1300→        ctx.fillStyle = cfg.tint;
+  1301→        ctx.fillRect(0, 0, W, H);
+  1302→        ctx.restore();
+  1303→      }
+  1304→
+  1305→      if (cfg.blurType === "gaussian") {
+  1306→        const amt = cfg.blurAmount * dpr;
+  1307→        if (amt > 0.5) copyThroughFilter(`blur(${amt}px)`);
+  1308→      } else if (cfg.blurType === "directional") {
+  1309→        const amt = cfg.blurAmount * dpr;
+  1310→        if (amt > 0.5) {
+  1311→          const a = (cfg.blurAngle * Math.PI) / 180;
+  1312→          const steps = 7;
+  1313→          BCtx.save();
+  1314→          BCtx.clearRect(0, 0, W, H);
+  1315→          BCtx.drawImage(canvas, 0, 0);
+  1316→          BCtx.restore();
+  1317→          ctx.save();
+  1318→          ctx.clearRect(0, 0, W, H);
+  1319→          ctx.filter = `blur(${0.5 * dpr}px)`;
+  1320→          for (let k = 0; k < steps; k++) {
+  1321→            const f = cfg.directionalBothSides
+  1322→              ? (k / (steps - 1)) * 2 - 1
+  1323→              : k / (steps - 1);
+  1324→            ctx.globalAlpha = 1 / steps;
+  1325→            ctx.drawImage(layerB, Math.cos(a) * f * amt, Math.sin(a) * f * amt);
+  1326→          }
+  1327→          ctx.filter = "none";
+  1328→          ctx.globalAlpha = 1;
+  1329→          ctx.restore();
+  1330→        }
+  1331→      } else if (cfg.blurType === "tilt") {
+  1332→        applyFocusBlur("tilt");
+  1333→      } else if (cfg.blurType === "lens") {
+  1334→        applyFocusBlur("lens");
+  1335→      } else if (cfg.blurType === "progressive") {
+  1336→        applyFocusBlur("progressive");
+  1337→      } else if (cfg.blurType === "zoom") {
+  1338→        applyFocusBlur("zoom");
+  1339→      }
+  1340→
+  1341→      // 5. Post effects.
+  1342→      postFX();
+  1343→
+  1344→      // 6. Lights.
+  1345→      if (cfg.lights.enabled) {
+  1346→        ctx.save();
+  1347→        ctx.globalCompositeOperation = "lighter";
+  1348→        for (const pt of cfg.lights.points) {
+  1349→          const r = (pt.radius / 100) * Math.hypot(W, H);
+  1350→          const g = ctx.createRadialGradient(pt.x * W, pt.y * H, 0, pt.x * W, pt.y * H, Math.max(1, r));
+  1351→          const col = pt.color ?? cfg.tint;
+  1352→          g.addColorStop(0, col);
+  1353→          g.addColorStop(1, "rgba(0,0,0,0)");
+  1354→          ctx.globalAlpha = clamp01(pt.intensity / 100);
+  1355→          ctx.fillStyle = g;
+  1356→          ctx.fillRect(pt.x * W - r, pt.y * H - r, r * 2, r * 2);
+  1357→        }
+  1358→        ctx.restore();
+  1359→      }
+  1360→
+  1361→      // 7. Reveal mask back to the plain photo.
+  1362→      if (cfg.mask.enabled && maskImg) {
+  1363→        ACtx.save();
+  1364→        ACtx.clearRect(0, 0, W, H);
+  1365→        drawCover(ACtx, img, W, H);
+  1366→        // Build the alpha mask in layerB.
+  1367→        BCtx.save();
+  1368→        BCtx.clearRect(0, 0, W, H);
+  1369→        if (cfg.mask.invert) {
+  1370→          BCtx.fillStyle = "#fff";
+  1371→          BCtx.fillRect(0, 0, W, H);
+  1372→          BCtx.globalCompositeOperation = "destination-out";
+  1373→          drawCover(BCtx, maskImg, W, H);
+  1374→        } else {
+  1375→          drawCover(BCtx, maskImg, W, H);
+  1376→        }
+  1377→        BCtx.restore();
+  1378→        ACtx.globalCompositeOperation = "destination-in";
+  1379→        ACtx.drawImage(layerB, 0, 0);
+  1380→        ACtx.globalCompositeOperation = "source-over";
+  1381→        ACtx.restore();
+  1382→        ctx.drawImage(layerA, 0, 0);
+  1383→      }
+  1384→    }
+  1385→
+  1386→    /* ---------------- loop + lifecycle ---------------- */
+  1387→
+  1388→    function frameLoop(now: number) {
+  1389→      const dt = Math.min(now - last, 50) / 1000;
+  1390→      last = now;
+  1391→      t += dt * speedFactor;
+  1392→      render(dt);
+  1393→      raf = requestAnimationFrame(frameLoop);
+  1394→    }
+  1395→
+  1396→    const start = () => {
+  1397→      if (running || staticFrame || !inView) return;
+  1398→      running = true;
+  1399→      last = performance.now();
+  1400→      raf = requestAnimationFrame(frameLoop);
+  1401→    };
+  1402→
+  1403→    const stop = () => {
+  1404→      if (!running) return;
+  1405→      running = false;
+  1406→      cancelAnimationFrame(raf);
+  1407→    };
+  1408→
+  1409→    const resize = () => {
+  1410→      rebuild();
+  1411→    };
+  1412→
+  1413→    const observer = new ResizeObserver(resize);
+  1414→    observer.observe(canvas);
+  1415→
+  1416→    const io = new IntersectionObserver(
+  1417→      (entries) => {
+  1418→        inView = entries[0]?.isIntersecting ?? true;
+  1419→        if (inView) start();
+  1420→        else stop();
+  1421→      },
+  1422→      { threshold: 0 },
+  1423→    );
+  1424→    io.observe(canvas);
+  1425→
+  1426→    rebuild();
+  1427→
+  1428→    return () => {
+  1429→      disposed = true;
+  1430→      stop();
+  1431→      observer.disconnect();
+  1432→      io.disconnect();
+  1433→    };
+  1434→  }, [src, config]);
+  1435→
+  1436→  return (
+  1437→    <canvas
+  1438→      ref={canvasRef}
+  1439→      aria-hidden="true"
+  1440→      className={className}
+  1441→      style={style}
+  1442→    />
+  1443→  );
+  1444→}
+  1445→

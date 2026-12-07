@@ -38,7 +38,7 @@ export type WavesProps = {
  * the user prefers reduced motion.
  */
 export default function Waves({
-  lineColor = "#000000",
+  lineColor = "#03045e",
   spacing = 12,
   amplitude = 28,
   twist = 1,
