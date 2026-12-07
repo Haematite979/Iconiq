@@ -81,25 +81,25 @@ body {
   /* -------------------------------------------------------------- buttons */
 
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-black bg-black px-6 text-[15px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-white hover:text-black;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-black bg-black px-6 text-[15px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-white hover:text-black;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-black bg-white px-6 text-[15px] font-semibold text-black no-underline transition-colors duration-150 hover:bg-black hover:text-white;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-black bg-white px-6 text-[15px] font-semibold text-black no-underline transition-colors duration-150 hover:bg-black hover:text-white;
   }
 
-  /* Ghost (navbar "Log in"): white, gains a 2px border on hover. */
+  /* Ghost (navbar "Log in"): white, gains a 1px border on hover. */
   .btn-ghost {
-    @apply inline-flex min-h-12 items-center justify-center rounded-full border-2 border-transparent bg-white px-4 text-[15px] font-semibold text-black transition-colors duration-150 hover:border-black;
+    @apply inline-flex min-h-12 items-center justify-center rounded-full border border-transparent bg-white px-4 text-[15px] font-semibold text-black transition-colors duration-150 hover:border-black;
   }
 
   /* On inverted black sections. */
   .btn-white {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-white bg-white px-6 text-[15px] font-semibold text-black no-underline transition-colors duration-150 hover:bg-black hover:text-white;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white bg-white px-6 text-[15px] font-semibold text-black no-underline transition-colors duration-150 hover:bg-black hover:text-white;
   }
 
   .btn-outline-white {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-white bg-black px-6 text-[15px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-white hover:text-black;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white bg-black px-6 text-[15px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-white hover:text-black;
   }
 
   .link {
@@ -109,15 +109,15 @@ body {
   /* ---------------------------------------------------------------- cards */
 
   .card {
-    @apply overflow-hidden rounded-2xl border-2 border-black bg-white;
+    @apply overflow-hidden rounded-2xl border border-black bg-white;
   }
 
   .card-invert {
-    @apply overflow-hidden rounded-2xl border-2 border-white bg-black text-white;
+    @apply overflow-hidden rounded-2xl border border-white bg-black text-white;
   }
 
   .chip {
-    @apply inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-black bg-white px-4 text-[14px] font-semibold text-black transition-colors duration-150;
+    @apply inline-flex min-h-12 items-center gap-2 rounded-full border border-black bg-white px-4 text-[14px] font-semibold text-black transition-colors duration-150;
   }
 
   .chip-active {
@@ -131,11 +131,11 @@ body {
   }
 
   .input {
-    @apply block min-h-12 w-full rounded-xl border-2 border-black bg-white px-4 py-2.5 text-base text-black;
+    @apply block min-h-12 w-full rounded-xl border border-black bg-white px-4 py-2.5 text-base text-black;
   }
 
   .checkbox {
-    @apply size-5 shrink-0 appearance-none rounded-md border-2 border-black bg-white;
+    @apply size-5 shrink-0 appearance-none rounded-md border border-black bg-white;
   }
 
   .checkbox:checked {
@@ -146,7 +146,7 @@ body {
   }
 
   .radio {
-    @apply size-5 shrink-0 appearance-none rounded-full border-2 border-black bg-white;
+    @apply size-5 shrink-0 appearance-none rounded-full border border-black bg-white;
   }
 
   .radio:checked {
@@ -171,7 +171,7 @@ body {
   }
 
   .progress-track {
-    @apply h-4 w-full overflow-hidden rounded-full border-2 border-black bg-white;
+    @apply h-4 w-full overflow-hidden rounded-full border border-black bg-white;
   }
 
   .progress-fill {

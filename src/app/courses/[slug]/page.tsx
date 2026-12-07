@@ -52,7 +52,7 @@ export default async function CourseDetailPage({
           <h1 className="h1 mt-3" style={{ fontFamily: "var(--font-display)" }}>
             {course.title}
           </h1>
-          <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-2xl border-2 border-black">
+          <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-2xl border border-black">
             <Image
               src={course.coverImage}
               alt={`${course.title} course cover`}
@@ -76,7 +76,7 @@ export default async function CourseDetailPage({
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {course.lessons.map((l) => (
                 <li key={l.id} className="flex items-start gap-3 text-[15px] font-medium">
-                  <span className="mt-1 size-4 shrink-0 rounded-full border-2 border-black" aria-hidden="true" />
+                  <span className="mt-1 size-4 shrink-0 rounded-full border border-black" aria-hidden="true" />
                   {l.title}
                 </li>
               ))}
@@ -92,7 +92,7 @@ export default async function CourseDetailPage({
               {course.lessons.length} lessons ·{" "}
               {course.lessons.reduce((n, l) => n + l.durationMin, 0)} minutes total
             </p>
-            <ol className="card mt-6 divide-y-2 divide-black overflow-hidden">
+            <ol className="card mt-6 divide-y divide-black overflow-hidden">
               {course.lessons.map((l, idx) => {
                 const isFree = l.isPreview && !enrollment;
                 return (
@@ -108,7 +108,7 @@ export default async function CourseDetailPage({
                     </div>
                     <div className="flex items-center gap-3">
                       {l.isPreview ? (
-                        <span className="caption rounded-full border-2 border-black px-2 py-0.5 text-[10px]">
+                        <span className="caption rounded-full border border-black px-2 py-0.5 text-[10px]">
                           Free preview
                         </span>
                       ) : (

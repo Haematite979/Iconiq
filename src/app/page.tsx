@@ -73,7 +73,7 @@ export default async function LandingPage() {
       <Hero />
 
       {/* 1 · Services preview */}
-      <section className="border-b-2 border-black" aria-labelledby="services-preview">
+      <section className="border-b border-black" aria-labelledby="services-preview">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <SectionHead
             caption="Services"
@@ -87,7 +87,7 @@ export default async function LandingPage() {
           <div id="services-preview" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {services.map((s) => (
               <article key={s.id} className="card flex flex-col">
-                <Link href={`/inquiry?types=${s.slug}`} className="relative block aspect-[4/3] border-b-2 border-black">
+                <Link href={`/inquiry?types=${s.slug}`} className="relative block aspect-[4/3] border-b border-black">
                   <Image
                     src={s.imageUrl}
                     alt={`${s.name} design sample`}
@@ -113,7 +113,7 @@ export default async function LandingPage() {
       </section>
 
       {/* 2 · Inverted CTA band */}
-      <section className="border-b-2 border-black bg-black text-white" aria-labelledby="cta-band">
+      <section className="border-b border-black bg-black text-white" aria-labelledby="cta-band">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-4 py-16 sm:px-6 sm:py-20">
           <h2
             id="cta-band"
@@ -129,7 +129,7 @@ export default async function LandingPage() {
       </section>
 
       {/* 3 · Portfolio highlights */}
-      <section className="border-b-2 border-black" aria-labelledby="portfolio-preview">
+      <section className="border-b border-black" aria-labelledby="portfolio-preview">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <SectionHead
             caption="Portfolio"
@@ -148,7 +148,7 @@ export default async function LandingPage() {
                 className="card group block overflow-hidden"
                 aria-label={`${p.title} — ${p.type}`}
               >
-                <span className="relative block aspect-[4/3] border-b-2 border-black">
+                <span className="relative block aspect-[4/3] border-b border-black">
                   <Image
                     src={p.imageUrl}
                     alt={p.title}
@@ -168,7 +168,7 @@ export default async function LandingPage() {
       </section>
 
       {/* 4 · Courses preview */}
-      <section className="border-b-2 border-black" aria-labelledby="courses-preview">
+      <section className="border-b border-black" aria-labelledby="courses-preview">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <SectionHead
             caption="Courses"
@@ -182,7 +182,7 @@ export default async function LandingPage() {
           <div className="grid gap-4 md:grid-cols-3">
             {courses.map((c) => (
               <article key={c.id} className="card flex flex-col">
-                <Link href={`/courses/${c.slug}`} className="relative block aspect-[16/10] border-b-2 border-black">
+                <Link href={`/courses/${c.slug}`} className="relative block aspect-[16/10] border-b border-black">
                   <Image
                     src={c.coverImage}
                     alt={`${c.title} course cover`}
@@ -212,7 +212,7 @@ export default async function LandingPage() {
       </section>
 
       {/* 5 · About */}
-      <section id="about" className="border-b-2 border-black" aria-labelledby="about-heading">
+      <section id="about" className="border-b border-black" aria-labelledby="about-heading">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:items-center">
           <div>
             <p className="caption">About</p>
@@ -241,7 +241,7 @@ export default async function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-black">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-black">
             <Image
               src="/images/portfolio/logos.jpg"
               alt="Logo marks designed by Shina for Nigerian brands"
@@ -266,7 +266,7 @@ export default async function LandingPage() {
                 <blockquote className="flex-1 text-[16px] leading-relaxed">
                   &ldquo;{t.quote}&rdquo;
                 </blockquote>
-                <figcaption className="mt-6 border-t-2 border-black pt-4">
+                <figcaption className="mt-6 border-t border-black pt-4">
                   <span className="text-[15px] font-bold">{t.name}</span>
                   <span className="caption mt-1 block text-[11px]">{t.role}</span>
                 </figcaption>

@@ -49,7 +49,7 @@ export function PortfolioGallery({ items }: { items: PortfolioCard[] }) {
       </div>
 
       <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-3">
-        {visible.map((item) => (
+        {visible.map((item, i) => (
           <button
             key={item.id}
             type="button"
@@ -57,12 +57,13 @@ export function PortfolioGallery({ items }: { items: PortfolioCard[] }) {
             className="card group overflow-hidden text-left"
             aria-label={`View ${item.title} full size`}
           >
-            <span className="relative block aspect-[4/3] border-b-2 border-black">
+            <span className="relative block aspect-[4/3] border-b border-black">
               <Image
                 src={item.imageUrl}
                 alt={item.title}
                 fill
                 sizes="(max-width: 1024px) 50vw, 33vw"
+                loading={i === 0 ? "eager" : "lazy"}
                 className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
               />
             </span>
@@ -87,7 +88,7 @@ export function PortfolioGallery({ items }: { items: PortfolioCard[] }) {
             className="card relative max-h-full w-full max-w-4xl overflow-auto scroll-thin"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b-2 border-black px-4 py-3">
+            <div className="flex items-center justify-between border-b border-black px-4 py-3">
               <div>
                 <h2 className="h3" style={{ fontFamily: "var(--font-display)" }}>
                   {open.title}
@@ -97,7 +98,7 @@ export function PortfolioGallery({ items }: { items: PortfolioCard[] }) {
               <button
                 type="button"
                 onClick={() => setOpen(null)}
-                className="inline-flex size-12 items-center justify-center rounded-full border-2 border-black bg-white text-black hover:bg-black hover:text-white"
+                className="inline-flex size-12 items-center justify-center rounded-full border border-black bg-white text-black hover:bg-black hover:text-white"
                 aria-label="Close"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">

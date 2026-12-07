@@ -104,7 +104,7 @@ export default async function AdminPage() {
           <div className="card mt-4 overflow-x-auto scroll-thin">
             <table className="w-full min-w-[760px] border-collapse text-left text-[14px]">
               <thead>
-                <tr className="border-b-2 border-black">
+                <tr className="border-b border-black">
                   <th scope="col" className="caption px-4 py-3 text-[11px] text-left">Ref</th>
                   <th scope="col" className="caption px-4 py-3 text-[11px] text-left">Student</th>
                   <th scope="col" className="caption px-4 py-3 text-[11px] text-left">Course</th>
@@ -126,7 +126,7 @@ export default async function AdminPage() {
                     <td className="whitespace-nowrap px-4 py-3">{ngn(o.amountNgn)}</td>
                     <td className="px-4 py-3 capitalize">{o.provider}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full border-2 border-black px-2.5 py-1 caption text-[11px] ${o.status === "paid" ? "bg-black text-white" : ""}`}>
+                      <span className={`inline-flex rounded-full border border-black px-2.5 py-1 caption text-[11px] ${o.status === "paid" ? "bg-black text-white" : ""}`}>
                         {o.status}
                       </span>
                     </td>

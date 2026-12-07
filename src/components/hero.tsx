@@ -85,27 +85,27 @@ function IconArrow({ className }: { className?: string }) {
 /** The big framed product visual: iconiq.studio dashboard in a browser frame. */
 export function StudioMock() {
   return (
-    <div className="rounded-3xl border-2 border-black bg-white p-2 sm:p-3" aria-hidden="true">
+    <div className="rounded-3xl border border-black bg-white p-2 sm:p-3" aria-hidden="true">
       <div className="card overflow-hidden">
         {/* Browser chrome */}
-        <div className="flex items-center gap-3 border-b-2 border-black px-4 py-2.5">
+        <div className="flex items-center gap-3 border-b border-black px-4 py-2.5">
           <span className="flex gap-1.5">
             <span className="size-2.5 rounded-full bg-black" />
             <span className="size-2.5 rounded-full bg-black" />
             <span className="size-2.5 rounded-full bg-black" />
           </span>
-          <span className="ml-1 inline-flex items-center rounded-full border-2 border-black px-3 py-0.5 text-[12px] font-semibold tracking-wide">
+          <span className="ml-1 inline-flex items-center rounded-full border border-black px-3 py-0.5 text-[12px] font-semibold tracking-wide">
             iconiq.studio
           </span>
           <span className="ml-auto hidden gap-1.5 sm:flex">
-            <span className="size-2.5 rounded-full border-2 border-black" />
-            <span className="size-2.5 rounded-full border-2 border-black" />
+            <span className="size-2.5 rounded-full border border-black" />
+            <span className="size-2.5 rounded-full border border-black" />
           </span>
         </div>
 
         <div className="grid md:grid-cols-[176px_1fr] lg:grid-cols-[176px_1fr_248px]">
           {/* Sidebar */}
-          <div className="hidden flex-col border-r-2 border-black md:flex">
+          <div className="hidden flex-col border-r border-black md:flex">
             {[
               { label: "Orders", icon: IconOrders, active: true },
               { label: "Files", icon: IconFiles, active: false },
@@ -132,8 +132,8 @@ export function StudioMock() {
 
           {/* Canvas with poster */}
           <div className="hero-grid flex items-center justify-center p-6 sm:p-8">
-            <div className="w-full max-w-[330px] overflow-hidden rounded-xl border-2 border-black bg-white">
-              <div className="flex items-center justify-between border-b-2 border-black px-3 py-1.5">
+            <div className="w-full max-w-[330px] overflow-hidden rounded-xl border border-black bg-white">
+              <div className="flex items-center justify-between border-b border-black px-3 py-1.5">
                 <span className="caption text-[10px]">Poster · A3</span>
                 <span className="caption text-[10px]">100%</span>
               </div>
@@ -162,7 +162,7 @@ export function StudioMock() {
                 >
                   LAGOS
                 </p>
-                <div className="mt-4 flex items-center justify-between border-t-2 border-black pt-2.5">
+                <div className="mt-4 flex items-center justify-between border-t border-black pt-2.5">
                   <span className="caption text-[10px]">Tafawa Balewa Square</span>
                   <span className="caption text-[10px]">₦5,000</span>
                 </div>
@@ -171,12 +171,12 @@ export function StudioMock() {
           </div>
 
           {/* Order panel */}
-          <div className="hidden border-l-2 border-black p-4 lg:block">
+          <div className="hidden border-l border-black p-4 lg:block">
             <p className="caption">Order #221</p>
             <p className="h3 mt-2" style={{ fontFamily: "var(--font-display)" }}>
               Event flier
             </p>
-            <span className="mt-3 inline-flex rounded-full border-2 border-black px-2.5 py-1 caption text-[10px]">
+            <span className="mt-3 inline-flex rounded-full border border-black px-2.5 py-1 caption text-[10px]">
               In progress
             </span>
             <div className="mt-4 flex items-center gap-2 text-[13px] font-semibold">
@@ -194,13 +194,13 @@ export function StudioMock() {
             </div>
             <ul className="mt-4 space-y-2 text-[12px] font-medium">
               <li className="flex items-center gap-2">
-                <span className="size-3.5 rounded-full border-2 border-black bg-black" /> Brief approved
+                <span className="size-3.5 rounded-full border border-black bg-black" /> Brief approved
               </li>
               <li className="flex items-center gap-2">
-                <span className="size-3.5 rounded-full border-2 border-black bg-black" /> Draft v2 sent
+                <span className="size-3.5 rounded-full border border-black bg-black" /> Draft v2 sent
               </li>
               <li className="flex items-center gap-2">
-                <span className="size-3.5 rounded-full border-2 border-black bg-white" /> Final files
+                <span className="size-3.5 rounded-full border border-black bg-white" /> Final files
               </li>
             </ul>
             <div className="mt-5 flex flex-col gap-2">
@@ -224,7 +224,7 @@ export function Hero() {
 
   return (
     <section
-      className="relative overflow-hidden border-b-2 border-black bg-black text-white"
+      className="relative overflow-hidden border-b border-black bg-black text-white"
       style={{ marginTop: "calc(-1 * var(--nav-space))" }}
     >
       {/* Animated, pointer-reactive wave field */}
@@ -286,13 +286,13 @@ export function Hero() {
         </div>
 
         {/* Segmented control */}
-        <div className="mx-auto mt-10 inline-flex flex-col overflow-hidden rounded-2xl border-2 border-white sm:flex-row">
+        <div className="mx-auto mt-10 inline-flex flex-col overflow-hidden rounded-2xl border border-white sm:flex-row">
           {segments.map((s, i) => (
             <Link
               key={s.label}
               href={s.href}
               className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 px-6 text-[14px] font-semibold transition-colors hover:bg-white hover:text-black ${
-                i > 0 ? "border-t-2 border-white sm:border-l-2 sm:border-t-0" : ""
+                i > 0 ? "border-t border-white sm:border-l sm:border-t-0" : ""
               }`}
             >
               <s.icon />

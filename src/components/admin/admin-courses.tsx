@@ -146,7 +146,7 @@ export function AdminCourses({ courses }: { courses: AdminCourse[] }) {
       <div className="mt-8 space-y-6">
         {courses.map((c) => (
           <article key={c.id} className="card">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-black p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-black p-6">
               <div className="min-w-0">
                 {editingId === c.id ? (
                   <form onSubmit={saveCourseEdit} id={`cr-edit-${c.id}`} className="grid gap-3 md:grid-cols-2">
@@ -229,7 +229,7 @@ export function AdminCourses({ courses }: { courses: AdminCourse[] }) {
             {openLessons === c.id && (
               <div className="p-6">
                 <p className="caption">Lessons · {c.title}</p>
-                <ul className="mt-4 divide-y-2 divide-black overflow-hidden rounded-2xl border-2 border-black">
+                <ul className="mt-4 divide-y divide-black overflow-hidden rounded-2xl border border-black">
                   {c.lessons.map((l) => (
                     <li key={l.id} className="p-4">
                       {editingLessonId === l.id ? (
@@ -263,7 +263,7 @@ export function AdminCourses({ courses }: { courses: AdminCourse[] }) {
                             <p className="text-[14px] font-semibold">
                               {String(l.sort).padStart(2, "0")} · {l.title}
                               {l.isPreview && (
-                                <span className="caption ml-3 rounded-full border-2 border-black px-2 py-0.5 text-[10px]">Preview</span>
+                                <span className="caption ml-3 rounded-full border border-black px-2 py-0.5 text-[10px]">Preview</span>
                               )}
                             </p>
                             <p className="mt-1 text-[13px]">{l.durationMin} min · body {l.body.length} chars</p>
@@ -304,7 +304,7 @@ export function AdminCourses({ courses }: { courses: AdminCourse[] }) {
                 </ul>
 
                 {/* Add lesson form */}
-                <form onSubmit={addLesson} className="mt-6 rounded-2xl border-2 border-black p-4">
+                <form onSubmit={addLesson} className="mt-6 rounded-2xl border border-black p-4">
                   <p className="caption">Add lesson to {c.title}</p>
                   <div className="mt-3 grid gap-3 md:grid-cols-[1fr_140px_160px]">
                     <div>

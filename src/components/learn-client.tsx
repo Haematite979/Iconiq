@@ -86,10 +86,10 @@ export function LearnClient({
     <div className="grid gap-0 lg:grid-cols-[320px_1fr]">
       {/* Curriculum sidebar */}
       <aside
-        className="border-b-2 border-black lg:border-b-0 lg:border-r-2"
+        className="border-b border-black lg:border-b-0 lg:border-r"
         aria-label="Course curriculum"
       >
-        <div className="border-b-2 border-black p-6">
+        <div className="border-b border-black p-6">
           <p className="caption">Course</p>
           <Link
             href={`/courses/${courseSlug}`}
@@ -118,7 +118,7 @@ export function LearnClient({
                   disabled={!clickable}
                   onClick={() => clickable && goTo(l.id)}
                   aria-current={isCurrent ? "true" : undefined}
-                  className={`flex min-h-14 w-full items-center gap-3 border-b-2 border-black px-4 py-2 text-left last:border-b-0 ${
+                  className={`flex min-h-14 w-full items-center gap-3 border-b border-black px-4 py-2 text-left last:border-b-0 ${
                     isCurrent ? "bg-black text-white" : "bg-white text-black"
                   } ${clickable ? "hover:bg-black hover:text-white" : "opacity-100"}`}
                 >
@@ -162,7 +162,7 @@ export function LearnClient({
         )}
 
         {/* Video frame */}
-        <div className="overflow-hidden rounded-2xl border-2 border-black">
+        <div className="overflow-hidden rounded-2xl border border-black">
           {videoUrl ? (
             <div className="aspect-video w-full bg-black">
               <iframe
@@ -230,13 +230,13 @@ export function LearnClient({
           </div>
 
           {error && (
-            <p role="alert" className="mt-6 rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
+            <p role="alert" className="mt-6 rounded-xl border border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
               {error}
             </p>
           )}
 
           {/* Mark complete + prev/next */}
-          <div className="mt-12 border-t-2 border-black pt-8">
+          <div className="mt-12 border-t border-black pt-8">
             {enrolled && (
               <button
                 type="button"

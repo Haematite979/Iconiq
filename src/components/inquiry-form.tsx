@@ -235,7 +235,7 @@ export function InquiryForm({
         </fieldset>
 
         {error && (
-          <p role="alert" className="rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
+          <p role="alert" className="rounded-xl border border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
             {error}
           </p>
         )}

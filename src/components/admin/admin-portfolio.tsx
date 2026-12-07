@@ -63,7 +63,7 @@ export function AdminPortfolioItems({ items }: { items: AdminPortfolio[] }) {
       <div className="card mt-8 overflow-x-auto scroll-thin">
         <table className="w-full min-w-[760px] border-collapse text-left text-[14px]">
           <thead>
-            <tr className="border-b-2 border-black">
+            <tr className="border-b border-black">
               <th scope="col" className={adminTh}>Title</th>
               <th scope="col" className={adminTh}>Type</th>
               <th scope="col" className={adminTh}>Image</th>

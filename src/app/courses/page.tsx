@@ -32,14 +32,15 @@ export default async function CoursesPage() {
       </p>
 
       <div className="mt-12 grid gap-4 md:grid-cols-3">
-        {courses.map((c) => (
+        {courses.map((c, i) => (
           <article key={c.id} className="card flex flex-col">
-            <Link href={`/courses/${c.slug}`} className="relative block aspect-[16/10] border-b-2 border-black">
+            <Link href={`/courses/${c.slug}`} className="relative block aspect-[16/10] border-b border-black">
               <Image
                 src={c.coverImage}
                 alt={`${c.title} course cover`}
                 fill
                 sizes="(max-width: 768px) 100vw, 33vw"
+                loading={i === 0 ? "eager" : "lazy"}
                 className="object-cover"
               />
             </Link>
@@ -49,7 +50,7 @@ export default async function CoursesPage() {
                 {c.title}
               </h2>
               <p className="mt-3 flex-1 text-[15px] leading-relaxed">{c.outcome}</p>
-              <div className="mt-6 flex items-center justify-between gap-3 border-t-2 border-black pt-4">
+              <div className="mt-6 flex items-center justify-between gap-3 border-t border-black pt-4">
                 <span className="text-[18px] font-bold">{ngn(c.priceNgn)}</span>
                 <span className="caption text-[11px]">{c._count.lessons} lessons</span>
               </div>

@@ -39,7 +39,7 @@ export function AdminInquiries({ inquiries }: { inquiries: AdminInquiry[] }) {
         <div className="card mt-4 overflow-x-auto scroll-thin">
           <table className="w-full min-w-[900px] border-collapse text-left text-[14px]">
             <thead>
-              <tr className="border-b-2 border-black">
+              <tr className="border-b border-black">
                 <th scope="col" className={adminTh}>From</th>
                 <th scope="col" className={adminTh}>Types</th>
                 <th scope="col" className={adminTh}>Brief</th>

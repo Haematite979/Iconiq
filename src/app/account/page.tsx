@@ -120,7 +120,7 @@ export default async function AccountPage() {
           <div className="card mt-6 overflow-x-auto scroll-thin">
             <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">
               <thead>
-                <tr className="border-b-2 border-black">
+                <tr className="border-b border-black">
                   <th scope="col" className="caption px-4 py-3">Design types</th>
                   <th scope="col" className="caption px-4 py-3">Brief</th>
                   <th scope="col" className="caption px-4 py-3">Sent</th>
@@ -134,7 +134,7 @@ export default async function AccountPage() {
                     <td className="max-w-[320px] truncate px-4 py-3">{i.brief}</td>
                     <td className="whitespace-nowrap px-4 py-3">{formatDate(i.createdAt)}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex rounded-full border-2 border-black px-2.5 py-1 caption text-[11px]">
+                      <span className="inline-flex rounded-full border border-black px-2.5 py-1 caption text-[11px]">
                         {STATUS_LABELS[i.status] ?? i.status}
                       </span>
                     </td>

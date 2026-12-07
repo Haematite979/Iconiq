@@ -72,7 +72,7 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-16 flex flex-col gap-6 border-t-2 border-white pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-16 flex flex-col gap-6 border-t border-white pt-8 sm:flex-row sm:items-center sm:justify-between">
           <span className="inline-flex items-center gap-3">
             <LogoMark size={36} invert />
             <span className="font-display text-[22px] font-bold leading-none" style={{ fontFamily: "var(--font-display)" }}>
