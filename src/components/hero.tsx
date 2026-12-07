@@ -85,21 +85,21 @@ function IconArrow({ className }: { className?: string }) {
 /** The big framed product visual: iconiq.studio dashboard in a browser frame. */
 export function StudioMock() {
   return (
-    <div className="border-2 border-black bg-white p-2 sm:p-3" aria-hidden="true">
+    <div className="rounded-3xl border-2 border-black bg-white p-2 sm:p-3" aria-hidden="true">
       <div className="card overflow-hidden">
         {/* Browser chrome */}
         <div className="flex items-center gap-3 border-b-2 border-black px-4 py-2.5">
           <span className="flex gap-1.5">
-            <span className="size-2.5 bg-black" />
-            <span className="size-2.5 bg-black" />
-            <span className="size-2.5 bg-black" />
+            <span className="size-2.5 rounded-full bg-black" />
+            <span className="size-2.5 rounded-full bg-black" />
+            <span className="size-2.5 rounded-full bg-black" />
           </span>
-          <span className="ml-1 inline-flex items-center border-2 border-black px-3 py-0.5 text-[12px] font-semibold tracking-wide">
+          <span className="ml-1 inline-flex items-center rounded-full border-2 border-black px-3 py-0.5 text-[12px] font-semibold tracking-wide">
             iconiq.studio
           </span>
           <span className="ml-auto hidden gap-1.5 sm:flex">
-            <span className="size-2.5 border-2 border-black" />
-            <span className="size-2.5 border-2 border-black" />
+            <span className="size-2.5 rounded-full border-2 border-black" />
+            <span className="size-2.5 rounded-full border-2 border-black" />
           </span>
         </div>
 
@@ -132,7 +132,7 @@ export function StudioMock() {
 
           {/* Canvas with poster */}
           <div className="hero-grid flex items-center justify-center p-6 sm:p-8">
-            <div className="w-full max-w-[330px] border-2 border-black bg-white">
+            <div className="w-full max-w-[330px] overflow-hidden rounded-xl border-2 border-black bg-white">
               <div className="flex items-center justify-between border-b-2 border-black px-3 py-1.5">
                 <span className="caption text-[10px]">Poster · A3</span>
                 <span className="caption text-[10px]">100%</span>
@@ -140,7 +140,7 @@ export function StudioMock() {
               <div className="p-4 sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="caption text-[10px]">AFROFEST 2026</span>
-                  <span className="size-2.5 bg-black" />
+                  <span className="size-2.5 rounded-full bg-black" />
                 </div>
                 <p
                   className="mt-2 font-display text-[40px] font-bold leading-[0.92] tracking-tight sm:text-[46px]"
@@ -151,7 +151,7 @@ export function StudioMock() {
                   FEST
                 </p>
                 <p
-                  className="mt-2 inline-block bg-black px-3 py-1 font-display text-[22px] font-bold leading-none tracking-tight text-white sm:text-[26px]"
+                  className="mt-2 inline-block rounded-full bg-black px-3 py-1 font-display text-[22px] font-bold leading-none tracking-tight text-white sm:text-[26px]"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   12 OCT
@@ -176,7 +176,7 @@ export function StudioMock() {
             <p className="h3 mt-2" style={{ fontFamily: "var(--font-display)" }}>
               Event flier
             </p>
-            <span className="mt-3 inline-flex border-2 border-black px-2.5 py-1 caption text-[10px]">
+            <span className="mt-3 inline-flex rounded-full border-2 border-black px-2.5 py-1 caption text-[10px]">
               In progress
             </span>
             <div className="mt-4 flex items-center gap-2 text-[13px] font-semibold">
@@ -194,13 +194,13 @@ export function StudioMock() {
             </div>
             <ul className="mt-4 space-y-2 text-[12px] font-medium">
               <li className="flex items-center gap-2">
-                <span className="size-3.5 border-2 border-black bg-black" /> Brief approved
+                <span className="size-3.5 rounded-full border-2 border-black bg-black" /> Brief approved
               </li>
               <li className="flex items-center gap-2">
-                <span className="size-3.5 border-2 border-black bg-black" /> Draft v2 sent
+                <span className="size-3.5 rounded-full border-2 border-black bg-black" /> Draft v2 sent
               </li>
               <li className="flex items-center gap-2">
-                <span className="size-3.5 border-2 border-black bg-white" /> Final files
+                <span className="size-3.5 rounded-full border-2 border-black bg-white" /> Final files
               </li>
             </ul>
             <div className="mt-5 flex flex-col gap-2">
@@ -255,7 +255,7 @@ export function Hero() {
         {/* Announcement pill */}
         <Link
           href="/courses/design-fundamentals"
-          className="inline-flex min-h-12 items-center gap-0 bg-white text-[14px] font-semibold text-black"
+          className="inline-flex min-h-12 items-center gap-0 overflow-hidden rounded-full bg-white text-[14px] font-semibold text-black"
         >
           <span className="flex h-12 items-center bg-black px-3 caption text-white">New</span>
           <span className="px-4">Design Fundamentals enrollment is open</span>
@@ -286,7 +286,7 @@ export function Hero() {
         </div>
 
         {/* Segmented control */}
-        <div className="mx-auto mt-10 inline-flex flex-col border-2 border-white sm:flex-row">
+        <div className="mx-auto mt-10 inline-flex flex-col overflow-hidden rounded-2xl border-2 border-white sm:flex-row">
           {segments.map((s, i) => (
             <Link
               key={s.label}

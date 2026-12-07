@@ -52,7 +52,7 @@ export default async function CourseDetailPage({
           <h1 className="h1 mt-3" style={{ fontFamily: "var(--font-display)" }}>
             {course.title}
           </h1>
-          <div className="relative mt-8 aspect-[16/9] border-2 border-black">
+          <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-2xl border-2 border-black">
             <Image
               src={course.coverImage}
               alt={`${course.title} course cover`}
@@ -76,7 +76,7 @@ export default async function CourseDetailPage({
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {course.lessons.map((l) => (
                 <li key={l.id} className="flex items-start gap-3 text-[15px] font-medium">
-                  <span className="mt-1 size-4 shrink-0 border-2 border-black" aria-hidden="true" />
+                  <span className="mt-1 size-4 shrink-0 rounded-full border-2 border-black" aria-hidden="true" />
                   {l.title}
                 </li>
               ))}
@@ -108,7 +108,7 @@ export default async function CourseDetailPage({
                     </div>
                     <div className="flex items-center gap-3">
                       {l.isPreview ? (
-                        <span className="caption border-2 border-black px-2 py-0.5 text-[10px]">
+                        <span className="caption rounded-full border-2 border-black px-2 py-0.5 text-[10px]">
                           Free preview
                         </span>
                       ) : (
@@ -151,15 +151,15 @@ export default async function CourseDetailPage({
             </p>
             <ul className="mt-6 space-y-3 text-[14px] font-medium">
               <li className="flex items-start gap-3">
-                <span className="mt-1 size-4 shrink-0 bg-black" aria-hidden="true" />
+                <span className="mt-1 size-4 shrink-0 rounded-full bg-black" aria-hidden="true" />
                 {course.lessons.length} practical lessons
               </li>
               <li className="flex items-start gap-3">
-                <span className="mt-1 size-4 shrink-0 bg-black" aria-hidden="true" />
+                <span className="mt-1 size-4 shrink-0 rounded-full bg-black" aria-hidden="true" />
                 Lifetime access, learn at your pace
               </li>
               <li className="flex items-start gap-3">
-                <span className="mt-1 size-4 shrink-0 bg-black" aria-hidden="true" />
+                <span className="mt-1 size-4 shrink-0 rounded-full bg-black" aria-hidden="true" />
                 Works on phone — Canva and Figma only
               </li>
             </ul>

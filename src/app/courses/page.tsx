@@ -44,7 +44,7 @@ export default async function CoursesPage() {
               />
             </Link>
             <div className="flex flex-1 flex-col p-6">
-              <span className="w-fit bg-black px-2.5 py-1 caption text-[11px] text-white">Course</span>
+              <span className="w-fit rounded-full bg-black px-2.5 py-1 caption text-[11px] text-white">Course</span>
               <h2 className="h3 mt-4" style={{ fontFamily: "var(--font-display)" }}>
                 {c.title}
               </h2>

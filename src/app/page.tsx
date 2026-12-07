@@ -192,7 +192,7 @@ export default async function LandingPage() {
                   />
                 </Link>
                 <div className="flex flex-1 flex-col p-4">
-                  <span className="w-fit bg-black px-2.5 py-1 caption text-[11px] text-white">Course</span>
+                  <span className="w-fit rounded-full bg-black px-2.5 py-1 caption text-[11px] text-white">Course</span>
                   <h3 className="h3 mt-3" style={{ fontFamily: "var(--font-display)" }}>
                     {c.title}
                   </h3>
@@ -241,7 +241,7 @@ export default async function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="relative aspect-[4/3] border-2 border-black">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-black">
             <Image
               src="/images/portfolio/logos.jpg"
               alt="Logo marks designed by Shina for Nigerian brands"

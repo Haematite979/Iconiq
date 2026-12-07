@@ -9,3 +9,4 @@ upload/
 dev.log
 db/
 cache/
+tool-results/

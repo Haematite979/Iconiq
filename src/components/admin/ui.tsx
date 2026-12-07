@@ -45,7 +45,7 @@ export function AdminErrorBanner({ error, onClear }: { error: string | null; onC
   return (
     <p
       role="alert"
-      className="mt-4 flex items-center justify-between gap-4 border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white"
+      className="mt-4 flex items-center justify-between gap-4 rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white"
     >
       {error}
       {onClear && (

@@ -126,7 +126,7 @@ export default async function AdminPage() {
                     <td className="whitespace-nowrap px-4 py-3">{ngn(o.amountNgn)}</td>
                     <td className="px-4 py-3 capitalize">{o.provider}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex border-2 border-black px-2.5 py-1 caption text-[11px] ${o.status === "paid" ? "bg-black text-white" : ""}`}>
+                      <span className={`inline-flex rounded-full border-2 border-black px-2.5 py-1 caption text-[11px] ${o.status === "paid" ? "bg-black text-white" : ""}`}>
                         {o.status}
                       </span>
                     </td>

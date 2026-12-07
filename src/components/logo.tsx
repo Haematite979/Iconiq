@@ -20,11 +20,11 @@ export function LogoMark({
       className={className}
       style={{ display: "block" }}
     >
-      <rect width="48" height="48" fill={bg} />
+      <rect width="48" height="48" rx="10" fill={bg} />
       {/* dot of the i */}
-      <rect x="20" y="11" width="8" height="8" fill={fg} />
+      <rect x="20" y="11" width="8" height="8" rx="3" fill={fg} />
       {/* stem of the i */}
-      <rect x="20" y="24" width="8" height="14" fill={fg} />
+      <rect x="20" y="24" width="8" height="14" rx="3" fill={fg} />
     </svg>
   );
 }

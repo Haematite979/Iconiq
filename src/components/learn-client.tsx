@@ -162,7 +162,7 @@ export function LearnClient({
         )}
 
         {/* Video frame */}
-        <div className="border-2 border-black">
+        <div className="overflow-hidden rounded-2xl border-2 border-black">
           {videoUrl ? (
             <div className="aspect-video w-full bg-black">
               <iframe
@@ -230,7 +230,7 @@ export function LearnClient({
           </div>
 
           {error && (
-            <p role="alert" className="mt-6 border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
+            <p role="alert" className="mt-6 rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
               {error}
             </p>
           )}

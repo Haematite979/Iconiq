@@ -134,7 +134,7 @@ export default async function AccountPage() {
                     <td className="max-w-[320px] truncate px-4 py-3">{i.brief}</td>
                     <td className="whitespace-nowrap px-4 py-3">{formatDate(i.createdAt)}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex border-2 border-black px-2.5 py-1 caption text-[11px]">
+                      <span className="inline-flex rounded-full border-2 border-black px-2.5 py-1 caption text-[11px]">
                         {STATUS_LABELS[i.status] ?? i.status}
                       </span>
                     </td>

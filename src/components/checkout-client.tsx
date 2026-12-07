@@ -164,7 +164,7 @@ export function CheckoutClient({ slug, courseTitle, priceNgn, providers }: Check
             {providerOptions.map((p) => (
               <label
                 key={p.id}
-                className={`flex min-h-12 cursor-pointer items-center gap-3 border-2 border-black px-4 text-[15px] font-semibold ${
+                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-black px-4 text-[15px] font-semibold ${
                   provider === p.id ? "bg-black text-white" : "bg-white text-black"
                 }`}
               >
@@ -245,7 +245,7 @@ export function CheckoutClient({ slug, courseTitle, priceNgn, providers }: Check
             </div>
 
             {error && (
-              <p role="alert" className="border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
+              <p role="alert" className="rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
                 {error}
               </p>
             )}
@@ -282,7 +282,7 @@ export function CheckoutClient({ slug, courseTitle, priceNgn, providers }: Check
             </div>
 
             {error && (
-              <p role="alert" className="border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
+              <p role="alert" className="rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
                 {error}
               </p>
             )}
@@ -306,7 +306,7 @@ export function CheckoutClient({ slug, courseTitle, priceNgn, providers }: Check
         {provider === "paystack" && (
           <div className="mt-8">
             {error && (
-              <p role="alert" className="mb-4 border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
+              <p role="alert" className="mb-4 rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
                 {error}
               </p>
             )}
@@ -320,7 +320,7 @@ export function CheckoutClient({ slug, courseTitle, priceNgn, providers }: Check
         {provider === "stripe" && (
           <div className="mt-8">
             {error && (
-              <p role="alert" className="mb-4 border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
+              <p role="alert" className="mb-4 rounded-xl border-2 border-black bg-black px-4 py-3 text-[14px] font-semibold text-white">
                 {error}
               </p>
             )}

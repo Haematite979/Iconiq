@@ -85,7 +85,7 @@ export function ServicesSelector({ services }: { services: ServiceCard[] }) {
                 <button
                   type="button"
                   onClick={() => toggle(s.slug)}
-                  className={`mt-4 inline-flex min-h-12 items-center justify-center border-2 px-4 text-[14px] font-semibold transition-colors ${
+                  className={`mt-4 inline-flex min-h-12 items-center justify-center rounded-full border-2 px-4 text-[14px] font-semibold transition-colors ${
                     isSelected
                       ? "border-white bg-black text-white hover:bg-white hover:text-black"
                       : "border-black bg-white text-black hover:bg-black hover:text-white"

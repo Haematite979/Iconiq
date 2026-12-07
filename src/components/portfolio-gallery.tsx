@@ -10,7 +10,7 @@ export type PortfolioCard = {
   imageUrl: string;
 };
 
-/** Portfolio grid with square filter chips + a white lightbox modal. */
+/** Portfolio grid with pill filter chips + a white lightbox modal. */
 export function PortfolioGallery({ items }: { items: PortfolioCard[] }) {
   const types = useMemo(() => Array.from(new Set(items.map((i) => i.type))), [items]);
   const [filter, setFilter] = useState<string>("All");
@@ -97,7 +97,7 @@ export function PortfolioGallery({ items }: { items: PortfolioCard[] }) {
               <button
                 type="button"
                 onClick={() => setOpen(null)}
-                className="inline-flex size-12 items-center justify-center border-2 border-black bg-white text-black hover:bg-black hover:text-white"
+                className="inline-flex size-12 items-center justify-center rounded-full border-2 border-black bg-white text-black hover:bg-black hover:text-white"
                 aria-label="Close"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
