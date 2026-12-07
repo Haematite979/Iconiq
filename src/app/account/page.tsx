@@ -27,7 +27,10 @@ export default async function AccountPage() {
     where: { userId: user.id },
     include: {
       course: {
-        include: { _count: { select: { lessons: true } } },
+        include: {
+          lessons: { select: { id: true } },
+          _count: { select: { lessons: true } },
+        },
       },
     },
     orderBy: { createdAt: "desc" },

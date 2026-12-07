@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Waves from "@/components/waves";
 
 /** Small inline SVG icons for the segmented control + studio sidebar. */
 function IconFlier({ className }: { className?: string }) {
@@ -222,12 +223,36 @@ export function Hero() {
   ];
 
   return (
-    <section className="hero-grid border-b-2 border-black">
-      <div className="mx-auto max-w-6xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-20 sm:pt-16">
+    <section className="relative overflow-hidden border-b-2 border-black bg-black text-white">
+      {/* Animated, pointer-reactive wave field */}
+      <Waves
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        lineColor="#ffffff"
+        spacing={12}
+        amplitude={28}
+        twist={1}
+        speed={1.6}
+        mouseRadius={175}
+        mouseStrength={1}
+        lineStyle="dashed"
+        rotation={8}
+      />
+
+      {/* Pure-black radial veil so the copy stays readable over the lines */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 58% 48% at 50% 32%, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.62) 55%, rgba(0,0,0,0) 100%)",
+        }}
+      />
+
+      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-20 sm:pt-16">
         {/* Announcement pill */}
         <Link
           href="/courses/design-fundamentals"
-          className="inline-flex min-h-12 items-center gap-0 border-2 border-black bg-white text-[14px] font-semibold"
+          className="inline-flex min-h-12 items-center gap-0 bg-white text-[14px] font-semibold text-black"
         >
           <span className="flex h-12 items-center bg-black px-3 caption text-white">New</span>
           <span className="px-4">Design Fundamentals enrollment is open</span>
@@ -249,22 +274,22 @@ export function Hero() {
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <Link href="/services" className="btn-primary">
+          <Link href="/services" className="btn-white">
             Hire me
           </Link>
-          <Link href="/courses" className="btn-secondary">
+          <Link href="/courses" className="btn-outline-white">
             Browse courses
           </Link>
         </div>
 
         {/* Segmented control */}
-        <div className="mx-auto mt-10 inline-flex flex-col border-2 border-black sm:flex-row">
+        <div className="mx-auto mt-10 inline-flex flex-col border-2 border-white sm:flex-row">
           {segments.map((s, i) => (
             <Link
               key={s.label}
               href={s.href}
-              className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 px-6 text-[14px] font-semibold transition-colors hover:bg-black hover:text-white ${
-                i > 0 ? "border-t-2 border-black sm:border-l-2 sm:border-t-0" : ""
+              className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 px-6 text-[14px] font-semibold transition-colors hover:bg-white hover:text-black ${
+                i > 0 ? "border-t-2 border-white sm:border-l-2 sm:border-t-0" : ""
               }`}
             >
               <s.icon />

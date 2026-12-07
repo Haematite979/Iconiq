@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { CheckoutClient } from "@/components/checkout-client";
 
 export const dynamic = "force-dynamic";
 
