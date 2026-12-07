@@ -155,7 +155,7 @@ export type AsciiCanvasProps = {
 export const FOOTER_ASCII_BG: AsciiCanvasConfig = {
   renderMode: "dither",
   bgMode: "blur",
-  bgBlur: 0,
+  bgBlur: 14,
   bgOpacity: 100,
   cellSize: 14,
   coverage: 96,
@@ -172,7 +172,7 @@ export const FOOTER_ASCII_BG: AsciiCanvasConfig = {
     { x: 1, y: 1 },
   ],
   tint: "#00ff66",
-  tintOpacity: 45,
+  tintOpacity: 60,
   overlayBlend: "overlay",
   saturation: 100,
   grayscale: 0,

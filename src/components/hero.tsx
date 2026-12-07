@@ -227,18 +227,19 @@ export function Hero() {
       className="relative overflow-hidden border-b border-black bg-black text-white"
       style={{ marginTop: "calc(-1 * var(--nav-space))" }}
     >
-      {/* Animated, pointer-reactive wave field */}
+      {/* Animated, pointer-reactive wave field — classic React Bits Waves:
+          sparse solid horizontal lines flowing over the navy field. */}
       <Waves
         className="pointer-events-none absolute inset-0 h-full w-full"
         lineColor="#ffffff"
-        spacing={12}
-        amplitude={28}
-        twist={1}
-        speed={1.6}
+        spacing={44}
+        amplitude={26}
+        twist={0.5}
+        speed={1.2}
         mouseRadius={175}
         mouseStrength={1}
-        lineStyle="dashed"
-        rotation={8}
+        lineStyle="solid"
+        rotation={0}
       />
 
       {/* Primary-navy radial veil so the copy stays readable over the lines */}
