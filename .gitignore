@@ -6,3 +6,6 @@ upload/
 *.db-journal
 .env*
 !.env.example
+dev.log
+db/
+cache/

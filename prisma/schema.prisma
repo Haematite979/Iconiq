@@ -1,0 +1,129 @@
+// Prisma schema for iconiq — design services + courses platform.
+// SQLite (file db at ../db/iconiq.db relative to this schema file).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../db/iconiq.db"
+}
+
+model User {
+  id          String           @id @default(cuid())
+  email       String           @unique
+  name        String
+  passHash    String
+  role        String           @default("USER") // USER | ADMIN
+  createdAt   DateTime         @default(now())
+  sessions    Session[]
+  enrollments Enrollment[]
+  orders      Order[]
+  progress    LessonProgress[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique // sha256 of the raw cookie token
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Service {
+  id             String  @id @default(cuid())
+  slug           String  @unique
+  name           String
+  description    String
+  priceNgn       Int? // null when quote on request
+  quoteOnRequest Boolean @default(false)
+  imageUrl       String
+  hidden         Boolean @default(false)
+  sort           Int     @default(0)
+}
+
+model PortfolioItem {
+  id       String  @id @default(cuid())
+  title    String
+  type     String // matches a Service name (e.g. "Fliers")
+  imageUrl String
+  hidden   Boolean @default(false)
+  sort     Int     @default(0)
+}
+
+model Inquiry {
+  id               String   @id @default(cuid())
+  name             String
+  contact          String // phone or email
+  brief            String
+  types            String // comma-separated service slugs
+  deadline         DateTime?
+  budget           String?
+  preferredChannel String // whatsapp | email
+  status           String   @default("new") // new | in-progress | done
+  createdAt        DateTime @default(now())
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  outcome     String
+  priceNgn    Int
+  coverImage  String
+  published   Boolean      @default(true)
+  sort        Int          @default(0)
+  lessons     Lesson[]
+  enrollments Enrollment[]
+  orders      Order[]
+}
+
+model Lesson {
+  id          String           @id @default(cuid())
+  courseId    String
+  title       String
+  durationMin Int
+  isPreview   Boolean          @default(false)
+  body        String
+  videoUrl    String?
+  sort        Int              @default(0)
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress    LessonProgress[]
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model Order {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String
+  amountNgn Int
+  provider  String   @default("demo") // demo | paystack | stripe
+  status    String   @default("pending") // pending | paid
+  ref       String   @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  completedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}

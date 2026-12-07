@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@theme {
+  /* Design system: pure black & white only. */
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+
+  /* Fonts wired to next/font variables (set on <html>). */
+  --font-display: var(--font-funnel), "Archivo", ui-sans-serif, sans-serif;
+  --font-body: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Spacing scale reminders: 4 8 16 24 32 48 72 (Tailwind steps 1/2/4/6/8/12/18). */
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Accessibility: strong visible focus everywhere. In inverted (black)
+   sections currentColor flips to white automatically. */
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------- typography */
+
+@layer components {
+  .caption {
+    @apply text-[13px] font-semibold uppercase tracking-[0.08em];
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(2.75rem, 9vw, 4.5rem); /* 44 -> 72 */
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+
+  .h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(2.25rem, 6vw, 3rem); /* 36 -> 48 */
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  .h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.75rem, 4.5vw, 2rem); /* 28 -> 32 */
+    line-height: 1.1;
+  }
+
+  .h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.375rem; /* 22 */
+    line-height: 1.25;
+  }
+
+  /* -------------------------------------------------------------- buttons */
+
+  .btn-primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 border-2 border-black bg-black px-6 text-[15px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-white hover:text-black;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 border-2 border-black bg-white px-6 text-[15px] font-semibold text-black no-underline transition-colors duration-150 hover:bg-black hover:text-white;
+  }
+
+  /* Ghost (navbar "Log in"): white, gains a 2px border on hover. */
+  .btn-ghost {
+    @apply inline-flex min-h-12 items-center justify-center border-2 border-transparent bg-white px-4 text-[15px] font-semibold text-black transition-colors duration-150 hover:border-black;
+  }
+
+  /* On inverted black sections. */
+  .btn-white {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 border-2 border-white bg-white px-6 text-[15px] font-semibold text-black no-underline transition-colors duration-150 hover:bg-black hover:text-white;
+  }
+
+  .btn-outline-white {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 border-2 border-white bg-black px-6 text-[15px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-white hover:text-black;
+  }
+
+  .link {
+    @apply font-medium underline decoration-2 underline-offset-4 hover:decoration-[3px];
+  }
+
+  /* ---------------------------------------------------------------- cards */
+
+  .card {
+    @apply border-2 border-black bg-white;
+  }
+
+  .card-invert {
+    @apply border-2 border-white bg-black text-white;
+  }
+
+  .chip {
+    @apply inline-flex min-h-12 items-center gap-2 border-2 border-black bg-white px-4 text-[14px] font-semibold text-black transition-colors duration-150;
+  }
+
+  .chip-active {
+    @apply border-black bg-black text-white;
+  }
+
+  /* ---------------------------------------------------------------- forms */
+
+  .label {
+    @apply mb-2 block text-[14px] font-semibold;
+  }
+
+  .input {
+    @apply block min-h-12 w-full border-2 border-black bg-white px-4 py-2.5 text-base text-black;
+  }
+
+  .checkbox {
+    @apply size-5 shrink-0 appearance-none border-2 border-black bg-white;
+  }
+
+  .checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5 8.5 15 16 5.5' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E");
+    background-size: 14px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .radio {
+    @apply size-5 shrink-0 appearance-none border-2 border-black bg-white;
+  }
+
+  .radio:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='5' y='5' width='10' height='10' fill='black'/%3E%3C/svg%3E");
+    background-size: 12px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* ------------------------------------------------------------- surfaces */
+
+  /* Hero texture: faint square grid + dot markers at intersections. */
+  .hero-grid {
+    background-image:
+      radial-gradient(circle at 0 0, rgba(0, 0, 0, 0.16) 0 1.5px, transparent 1.7px),
+      linear-gradient(to right, rgba(0, 0, 0, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+    background-size:
+      32px 32px,
+      32px 32px,
+      32px 32px;
+  }
+
+  .progress-track {
+    @apply h-4 w-full border-2 border-black bg-white;
+  }
+
+  .progress-fill {
+    @apply h-full bg-black;
+  }
+}
+
+/* Custom scrollbar for long lists (lesson sidebar, tables). */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #000000 #ffffff;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scroll-thin::-webkit-scrollbar-track {
+  background: #ffffff;
+  border-left: 1px solid #000000;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: #000000;
+}
