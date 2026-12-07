@@ -1,6 +1,8 @@
-skills/
 node_modules/
+.next/
+skills/
+upload/
 *.db
-*.db-shm
-*.db-wal
-deploy/backups/
+*.db-journal
+.env*
+!.env.example
