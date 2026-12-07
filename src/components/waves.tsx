@@ -68,7 +68,11 @@ export default function Waves({
     let running = false;
     let last = 0;
     let t = 0;
-    const mouse = { x: -99999, y: -99999, tx: -99999, ty: -99999 };
+
+    // Pointer state: the point stays where it last was while its influence
+    // (strength) eases to 0 when the pointer leaves — the dent fades in
+    // place instead of a virtual cursor sweeping across the field.
+    const mouse = { x: 0, y: 0, inside: false, hasPointer: false, strength: 0 };
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
@@ -104,15 +108,17 @@ export default function Waves({
           let py = cy + dy * s + ny * d;
 
           // Bend the line away from the pointer, with quadratic falloff.
-          const mx = px - mouse.x;
-          const my = py - mouse.y;
-          const dist2 = mx * mx + my * my;
-          if (dist2 < r2) {
-            const dist = Math.sqrt(dist2) || 1;
-            const falloff = 1 - dist / mouseRadius;
-            const force = falloff * falloff * mouseStrength * amplitude * 1.4;
-            px += (mx / dist) * force;
-            py += (my / dist) * force;
+          if (mouse.strength > 0) {
+            const mx = px - mouse.x;
+            const my = py - mouse.y;
+            const dist2 = mx * mx + my * my;
+            if (dist2 < r2) {
+              const dist = Math.sqrt(dist2) || 1;
+              const falloff = 1 - dist / mouseRadius;
+              const force = falloff * falloff * mouseStrength * amplitude * 1.4 * mouse.strength;
+              px += (mx / dist) * force;
+              py += (my / dist) * force;
+            }
           }
 
           if (s === -diag / 2) ctx.moveTo(px, py);
@@ -128,9 +134,10 @@ export default function Waves({
       last = now;
       t += dt * speed;
 
-      // Ease the pointer towards its target so the field feels fluid.
-      mouse.x += (mouse.tx - mouse.x) * 0.12;
-      mouse.y += (mouse.ty - mouse.y) * 0.12;
+      // Ease the influence strength in and out so the field feels fluid.
+      const target = mouse.inside ? 1 : 0;
+      mouse.strength += (target - mouse.strength) * (target > mouse.strength ? 0.14 : 0.08);
+      if (target === 0 && mouse.strength < 0.005) mouse.strength = 0;
 
       draw();
       raf = requestAnimationFrame(frame);
@@ -167,24 +174,34 @@ export default function Waves({
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      // Only react to pointers near the field.
-      if (
-        x < -mouseRadius ||
-        y < -mouseRadius ||
-        x > rect.width + mouseRadius ||
-        y > rect.height + mouseRadius
-      ) {
-        mouse.tx = -99999;
-        mouse.ty = -99999;
+
+      // React to pointers over the field (plus a small margin outside it).
+      const margin = mouseRadius;
+      const over =
+        x >= -margin && y >= -margin && x <= rect.width + margin && y <= rect.height + margin;
+      if (!over) {
+        mouse.inside = false;
         return;
       }
-      mouse.tx = x;
-      mouse.ty = y;
+
+      // Snap on first contact so no dent glides in from off-screen.
+      if (!mouse.hasPointer) {
+        mouse.hasPointer = true;
+        mouse.x = x;
+        mouse.y = y;
+      }
+      mouse.x = x;
+      mouse.y = y;
+      mouse.inside = true;
     };
 
     const onPointerOut = () => {
-      mouse.tx = -99999;
-      mouse.ty = -99999;
+      mouse.inside = false;
+    };
+
+    // Lifted fingers leave no lingering dent.
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") mouse.inside = false;
     };
 
     const observer = new ResizeObserver(resize);
@@ -202,6 +219,8 @@ export default function Waves({
     io.observe(canvas);
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerUp, { passive: true });
     document.documentElement.addEventListener("pointerleave", onPointerOut);
     window.addEventListener("blur", onPointerOut);
 
@@ -212,6 +231,8 @@ export default function Waves({
       observer.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       document.documentElement.removeEventListener("pointerleave", onPointerOut);
       window.removeEventListener("blur", onPointerOut);
     };
