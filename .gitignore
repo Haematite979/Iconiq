@@ -10,3 +10,4 @@ dev.log
 db/
 cache/
 tool-results/
+bun.lock

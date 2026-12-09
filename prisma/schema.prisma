@@ -1,5 +1,7 @@
 // Prisma schema for iconiq — design services + courses platform.
-// SQLite (file db at ../db/iconiq.db relative to this schema file).
+// SQLite (file db). Locally the db lives at ../db/custom.db; override the
+// location with DATABASE_URL when deploying (e.g. file:/tmp/iconiq.db on
+// ephemeral hosts — note the file will not persist across restarts there).
 
 generator client {
   provider = "prisma-client-js"
@@ -7,7 +9,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = "file:../db/iconiq.db"
+  url      = env("DATABASE_URL")
 }
 
 model User {

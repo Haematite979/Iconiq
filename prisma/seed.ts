@@ -95,6 +95,17 @@ const portfolio = [
   { title: "Sunrise Foods tri-fold brochure", type: "Brochures", imageUrl: "/images/portfolio/brochures.jpg", sort: 8 },
   { title: "Lagos Startup Week opening flier", type: "Fliers", imageUrl: "/images/portfolio/fliers.jpg", sort: 9 },
   { title: "Rumors lounge relaunch poster", type: "Posters", imageUrl: "/images/portfolio/posters.jpg", sort: 10 },
+  // Real client work (added from the studio's design archive)
+  { title: "Iconiq gradient wordmark", type: "Logos", imageUrl: "/images/portfolio/iconiq-gradient-wordmark.jpg", sort: 11 },
+  { title: "Iconiq pen & bulb brand identity", type: "Logos", imageUrl: "/images/portfolio/iconiq-pen-bulb-brand.jpg", sort: 12 },
+  { title: "Iconiq pen & bulb brand identity (alt)", type: "Logos", imageUrl: "/images/portfolio/iconiq-pen-bulb-brand-alt.jpg", sort: 13 },
+  { title: "December Don Reach Again? flier", type: "Posters", imageUrl: "/images/portfolio/december-don-reach-again.jpg", sort: 14 },
+  { title: "Brand identity services flier", type: "Posters", imageUrl: "/images/portfolio/brand-identity-services.jpg", sort: 15 },
+  { title: "Aanuoluwapo congratulations card", type: "Posters", imageUrl: "/images/portfolio/aanuoluwapo-congratulations.jpg", sort: 16 },
+  { title: "iPhone 17 Pro product poster", type: "Posters", imageUrl: "/images/portfolio/iphone-17-pro-poster.jpg", sort: 17 },
+  { title: "iPhone 17 series product poster", type: "Posters", imageUrl: "/images/portfolio/iphone-17-series-poster.jpg", sort: 18 },
+  { title: "EA Sports FC 26 cover concept", type: "Posters", imageUrl: "/images/portfolio/ea-fc-26-cover-concept.jpg", sort: 19 },
+  { title: "Graduation card — Omotoso W. O.", type: "Posters", imageUrl: "/images/portfolio/graduation-omotoso.jpg", sort: 20 },
 ];
 
 // ------------------------------------------------------------------ courses

@@ -155,7 +155,7 @@ export type AsciiCanvasProps = {
 export const FOOTER_ASCII_BG: AsciiCanvasConfig = {
   renderMode: "dither",
   bgMode: "blur",
-  bgBlur: 14,
+  bgBlur: 6,
   bgOpacity: 100,
   cellSize: 14,
   coverage: 96,
