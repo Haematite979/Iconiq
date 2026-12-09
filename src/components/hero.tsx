@@ -232,8 +232,8 @@ export function Hero() {
       <Waves
         className="pointer-events-none absolute inset-0 h-full w-full"
         lineColor="#ffffff"
-        spacing={44}
-        amplitude={26}
+        spacing={38}
+        amplitude={30}
         twist={0.5}
         speed={1.2}
         mouseRadius={175}
@@ -242,13 +242,14 @@ export function Hero() {
         rotation={0}
       />
 
-      {/* Primary-navy radial veil so the copy stays readable over the lines */}
+      {/* Soft navy veil so the copy stays readable while the wave field
+          stays clearly visible across the whole hero. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 58% 48% at 50% 32%, rgba(3,4,94,0.94) 0%, rgba(3,4,94,0.62) 55%, rgba(3,4,94,0) 100%)",
+            "radial-gradient(ellipse 58% 48% at 50% 32%, rgba(3,4,94,0.52) 0%, rgba(3,4,94,0.24) 55%, rgba(3,4,94,0) 100%)",
         }}
       />
 

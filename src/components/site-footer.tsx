@@ -13,13 +13,14 @@ export function SiteFooter() {
         className="absolute inset-0 h-full w-full"
       />
       {/* Legibility scrim over the animated backdrop. Kept pure black (not the
-          primary token) so the referenced green terminal palette stays true. */}
+          primary token) and kept light so the green dither texture still
+          reads clearly. */}
       <div
         aria-hidden="true"
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.6) 100%)",
+            "linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.22) 50%, rgba(0,0,0,0.42) 100%)",
         }}
       />
       <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6">
